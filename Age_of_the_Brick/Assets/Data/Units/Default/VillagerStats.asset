@@ -115,3 +115,6 @@ MonoBehaviour:
   hasVisualEvolution: 0
   prefabsPerEra:
   - {fileID: 614954035464766975, guid: 3fe21defe7ad9e64b892d988aee8e275, type: 3}
+  unlockMode: 2
+  requiredEra: 0
+  requiredTech: {fileID: 11400000, guid: e3f4a5b6c7d809182736455463728401, type: 2}
