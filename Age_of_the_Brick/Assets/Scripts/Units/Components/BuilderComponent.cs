@@ -108,10 +108,11 @@ public class BuilderComponent : BaseUnitComponent, IBuilder
     /// </summary>
     public void StartPlacingBuilding(BuildingStats buildingStats)
     {
-        if (unit.Owner != null)
-        {
-            BuildingPlacementHandler.Instance.BeginPlacement(buildingStats, this, unit.Owner.CurrentEra);
-        }
+        if (unit.Owner == null) return;
+        if (!unit.Owner.IsBuildingUnlocked(buildingStats)) return;
+
+        BuildingPlacementHandler.Instance.BeginPlacement(
+            buildingStats, this, unit.Owner.CurrentEra);
     }
 
     #region Build Logic

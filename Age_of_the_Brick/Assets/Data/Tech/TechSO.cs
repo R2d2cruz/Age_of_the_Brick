@@ -14,6 +14,10 @@ public class TechSO : ScriptableObject
     public float researchTime = 10f;
     public int requiredEra = 0;
 
+    [Header("Era advance")]
+    [Tooltip("When true, completing this tech advances the player era once if CurrentEra still equals requiredEra.")]
+    public bool advancesEra = false;
+
     [Header("Prerequisites (reserved — not evaluated in slice 1)")]
     public List<TechSO> requiredTechs = new();
 

@@ -99,4 +99,14 @@ public class BuildingStats : ScriptableObject
     /// </summary>
     [Tooltip("Optional prefab for each era.")]
     public GameObject[] prefabsPerEra;
+
+    [Header("Content unlock")]
+    [Tooltip("None = always available. Era = open from requiredEra onward. Tech = open when requiredTech is researched.")]
+    public ContentUnlockMode unlockMode = ContentUnlockMode.None;
+
+    [Tooltip("Used when unlockMode is Era. Matches Player.CurrentEra (0 = starting era).")]
+    public int requiredEra = 0;
+
+    [Tooltip("Used when unlockMode is Tech. Pending research does not unlock.")]
+    public TechSO requiredTech;
 }

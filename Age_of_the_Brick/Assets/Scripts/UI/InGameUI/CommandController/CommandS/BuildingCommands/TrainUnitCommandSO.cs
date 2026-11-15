@@ -7,6 +7,19 @@ public class TrainUnitCommandSO : CommandSO
     [Header("Unit Data Reference")]
     public UnitStats unitToTrain;
 
+    public override bool ShouldDisplayAction(Selectable context)
+    {
+        if (unitToTrain == null) return false;
+
+        if (unitToTrain.unlockMode == ContentUnlockMode.None)
+            return true;
+
+        if (context == null) return false;
+        Player owner = PlayerManager.Instance?.GetPlayer(context.ownerPlayerId);
+        if (owner == null) return false;
+        return owner.IsUnitUnlocked(unitToTrain);
+    }
+
     public override CommandAction CreateRuntimeAction(Selectable context)
     {
         Player owner = PlayerManager.Instance?.GetPlayer(context.ownerPlayerId);

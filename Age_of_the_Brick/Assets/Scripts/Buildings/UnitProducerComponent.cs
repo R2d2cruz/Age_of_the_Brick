@@ -45,6 +45,7 @@ public class UnitProducerComponent : MonoBehaviour, IActionProvider
         Player owner = PlayerManager.Instance?.GetPlayer(buildingSelectable.ownerPlayerId);
         
         if (owner == null) return;
+        if (!owner.IsUnitUnlocked(unitToBuild)) return;
         if (!owner.HasResourcesForUnit(unitToBuild) || !owner.HasPopulationFor(unitToBuild))
             return;
 

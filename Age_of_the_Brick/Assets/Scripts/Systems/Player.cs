@@ -199,6 +199,39 @@ public class Player
     public bool HasResearched(TechSO tech) => tech != null && researchedTechs.Contains(tech);
     public bool IsResearchPending(TechSO tech) => tech != null && pendingTechs.Contains(tech);
 
+    /// <summary>
+    /// Returns whether a unit type may be trained for this player.
+    /// </summary>
+    public bool IsUnitUnlocked(UnitStats stats)
+    {
+        if (stats == null) return false;
+        return IsContentUnlocked(stats.unlockMode, stats.requiredEra, stats.requiredTech);
+    }
+
+    /// <summary>
+    /// Returns whether a building type may be placed for this player.
+    /// </summary>
+    public bool IsBuildingUnlocked(BuildingStats stats)
+    {
+        if (stats == null) return false;
+        return IsContentUnlocked(stats.unlockMode, stats.requiredEra, stats.requiredTech);
+    }
+
+    private bool IsContentUnlocked(ContentUnlockMode mode, int requiredEra, TechSO requiredTech)
+    {
+        switch (mode)
+        {
+            case ContentUnlockMode.None:
+                return true;
+            case ContentUnlockMode.Era:
+                return CurrentEra >= requiredEra;
+            case ContentUnlockMode.Tech:
+                return requiredTech != null && HasResearched(requiredTech);
+            default:
+                return false;
+        }
+    }
+
     public bool HasResourcesForTech(TechSO tech)
     {
         if (tech == null) return false;
@@ -270,7 +303,14 @@ public class Player
     {
         if (tech == null) return false;
         if (HasResearched(tech) || IsResearchPending(tech)) return false;
-        if (CurrentEra < tech.requiredEra) return false;
+        if (tech.advancesEra)
+        {
+            if (CurrentEra != tech.requiredEra) return false;
+        }
+        else if (CurrentEra < tech.requiredEra)
+        {
+            return false;
+        }
         if (!HasTechPrerequisitesMet(tech)) return false;
         if (!HasResourcesForTech(tech)) return false;
 
@@ -290,6 +330,10 @@ public class Player
         if (tech == null) return;
         pendingTechs.Remove(tech);
         if (!researchedTechs.Add(tech)) return;
+
+        if (tech.advancesEra && CurrentEra == tech.requiredEra)
+            AdvanceEra();
+
         OnTechResearched?.Invoke(tech);
     }
 
