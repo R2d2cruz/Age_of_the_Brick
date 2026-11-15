@@ -126,6 +126,10 @@ MonoBehaviour:
     buildSpeed: 0
     buildHealth: 0
     gatherSpeed: 0
-  hasVisualEvolution: 0
+  hasVisualEvolution: 1
   prefabsPerEra:
-  - {fileID: 614954035464767975, guid: 14707a330c629e448ac389ed762167b9, type: 3}
+  - {fileID: 2689554593522093846, guid: 461edcb840d995f4195b115ffe60158f, type: 3}
+  - {fileID: 1098597081483217795, guid: ed808d4a66fa64b4689c1e4848524c97, type: 3}
+  unlockMode: 0
+  requiredEra: 0
+  requiredTech: {fileID: 0}

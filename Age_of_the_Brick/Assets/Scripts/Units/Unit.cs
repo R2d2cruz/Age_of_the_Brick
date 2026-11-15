@@ -296,27 +296,73 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
         RefreshStats();
     }
 
+    /// <summary>
+    /// Era index of the visual prefab currently represented by this instance.
+    /// <c>-1</c> means not bound yet (scene-placed or freshly spawned).
+    /// </summary>
+    private int appliedVisualEra = -1;
+
     // ============================================================
     // ERA CHANGE AND EVOLUTION
     // ============================================================
 
     /// <summary>
-    /// Handles era change: updates stats or model depending on unit type.
+    /// Handles era change: updates stats or swaps the visual prefab when evolution is enabled.
     /// </summary>
+    /// <remarks>
+    /// Visual evolution must not run on every <see cref="Initialize"/> call: the new
+    /// instance would call <see cref="Initialize"/> again and spawn forever.
+    /// First bind only refreshes stats; prefab swap happens when the era index changes.
+    /// </remarks>
     private void HandleEraChange(int newEra)
     {
-        if (stats.hasVisualEvolution)
-        {
-            GameObject newGO = Instantiate(stats.prefabsPerEra[newEra], transform.position, transform.rotation);
-            Unit newUnit = newGO.GetComponent<Unit>();
-            newUnit.Initialize(Owner);
-            newUnit.InheritFrom(this, newEra);
-            Destroy(gameObject);
-        }
-        else
+        if (stats == null) return;
+
+        if (!stats.hasVisualEvolution)
         {
             UpdateStats(newEra);
+            return;
         }
+
+        if (stats.prefabsPerEra == null || stats.prefabsPerEra.Length == 0)
+        {
+            UpdateStats(newEra);
+            return;
+        }
+
+        int clampedEra = Mathf.Clamp(newEra, 0, stats.prefabsPerEra.Length - 1);
+
+        // Already showing this era's model (including the unit created by a prior swap).
+        if (appliedVisualEra == clampedEra)
+        {
+            UpdateStats(clampedEra);
+            return;
+        }
+
+        // First Initialize on a scene-placed or producer-spawned instance: the prefab
+        // is already the correct one for the current era. Only bind the index.
+        if (appliedVisualEra < 0)
+        {
+            appliedVisualEra = clampedEra;
+            UpdateStats(clampedEra);
+            return;
+        }
+
+        GameObject prefab = stats.prefabsPerEra[clampedEra];
+        if (prefab == null)
+        {
+            appliedVisualEra = clampedEra;
+            UpdateStats(clampedEra);
+            return;
+        }
+
+        GameObject newGO = Instantiate(prefab, transform.position, transform.rotation);
+        Unit newUnit = newGO.GetComponent<Unit>();
+        // Mark before Initialize so the new instance does not evolve again into itself.
+        newUnit.appliedVisualEra = clampedEra;
+        newUnit.Initialize(Owner);
+        newUnit.InheritFrom(this, clampedEra);
+        Destroy(gameObject);
     }
 
     // ============================================================
