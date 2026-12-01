@@ -20,7 +20,7 @@ MonoBehaviour:
     - Key: 0
       Value: 15
   researchTime: 2
-  requiredEra: 1
+  requiredEra: 2
   advancesEra: 1
   requiredTechs: []
   targetUnitRoles: []

@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using UnityEngine;
 public class Player
 {
+    /// <summary>First playable era index (1-based era numbering).</summary>
+    public const int StartingEra = 1;
+
     public int playerId;
     public string playerName;
 
     public Material playerMaterial; // 👈 reemplaza al Color
 
-    private int currentEra = 0;
+    private int currentEra = StartingEra;
     public int CurrentEra => currentEra;
 
     // ✅ Registro de objetos poseídos
@@ -70,7 +73,7 @@ public class Player
     public Player(
         int id,
         string name,
-        int startingEra = 0,
+        int startingEra = StartingEra,
         Material mat = null,
         int startingPopulationCapacity = 0,
         int populationHardCap = 200)
@@ -78,7 +81,7 @@ public class Player
         playerId = id;
         playerName = name;
         playerMaterial = mat; // 👈 guarda el material
-        currentEra = startingEra;
+        currentEra = startingEra < StartingEra ? StartingEra : startingEra;
 
         this.populationUsed = 0;
         this.populationCapacity = Math.Max(0, startingPopulationCapacity);
@@ -118,12 +121,12 @@ public class Player
     {
         currentEra++;
         OnEraChanged?.Invoke(currentEra);
-        Debug.Log($"Player {playerId} ({playerName}) avanzó a era {currentEra + 1}");
+        Debug.Log($"Player {playerId} ({playerName}) advanced to era {currentEra}");
     }
 
     public void SetEra(int era)
     {
-        currentEra = era;
+        currentEra = era < StartingEra ? StartingEra : era;
         OnEraChanged?.Invoke(currentEra);
     }
 

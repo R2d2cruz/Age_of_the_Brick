@@ -8,7 +8,7 @@ public class PlayerTechPrereqTests
     {
         var tech = ScriptableObject.CreateInstance<TechSO>();
         tech.techName = name;
-        tech.requiredEra = 0;
+        tech.requiredEra = Player.StartingEra;
         tech.researchCosts = new ResourceCostDictionary();
         tech.requiredTechs = new List<TechSO>();
         return tech;

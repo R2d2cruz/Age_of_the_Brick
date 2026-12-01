@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: Tech_AgeAdvance0To1
   m_EditorClassIdentifier: Assembly-CSharp::TechSO
   techName: Advance to Age II
-  description: Research to advance from the starting era to Age II.
+  description: Research to advance from Age I (starting era) to Age II.
   icon: {fileID: 0}
   researchCosts:
     entries:
     - Key: 0
       Value: 10
   researchTime: 2
-  requiredEra: 0
+  requiredEra: 1
   advancesEra: 1
   requiredTechs: []
   targetUnitRoles: []
