@@ -7,6 +7,12 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class CommandHandler : MonoBehaviour
 {
+    static bool IsHiddenByFog(Selectable selectable)
+    {
+        if (selectable == null) return false;
+        FogVisibility fog = selectable.GetComponent<FogVisibility>();
+        return fog != null && !fog.IsRevealedToLocal;
+    }
     [Header("References")]
     [SerializeField] private SelectionHandler selectionHandler;
 
@@ -57,6 +63,8 @@ public class CommandHandler : MonoBehaviour
         if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, targetMask))
         {
             Selectable target = hit.collider.GetComponentInParent<Selectable>();
+            if (IsHiddenByFog(target))
+                target = null;
             if (target != null)
             {
                 bool hostile = target.IsEnemyTo(activeLocalPlayerId);

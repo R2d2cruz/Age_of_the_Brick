@@ -101,6 +101,9 @@ public class FogOfWarSystem : MonoBehaviour
                 ApplyEnemy(b, localId, vision);
             }
         }
+
+        if (SelectionHandler.Instance != null)
+            SelectionHandler.Instance.PruneFogHiddenSelection();
     }
 
     static void ApplyEnemy(Selectable selectable, int localId, VisionGrid vision)
