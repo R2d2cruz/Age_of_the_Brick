@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 /// <summary>
 /// Defines the strategic role of a unit for UI presentation and AI behavior.
@@ -92,11 +90,10 @@ public class UnitStats : ScriptableObject
     [Header("Era Progression")]
 
     /// <summary>
-    /// Stat configuration for each available era.
-    /// Each element defines the unit's attributes for a specific era.
+    /// Stat configuration keyed by era. Missing eras resolve to the nearest defined key.
     /// </summary>
-    [Tooltip("Stats configuration for each available era.")]
-    public EraStats[] statsPerEra;
+    [Tooltip("Stats configuration keyed by era (nearest-era fallback when a key is missing).")]
+    public UnitStatsPerEraDictionary statsPerEra = new();
 
     // -------------------------
     // VISUAL EVOLUTION
@@ -112,18 +109,18 @@ public class UnitStats : ScriptableObject
     public bool hasVisualEvolution = false;
 
     /// <summary>
-    /// Optional prefab variants used for each era.
-    /// These are only used when visual evolution is enabled.
+    /// Optional prefab variants keyed by era.
+    /// Used when visual evolution is enabled; missing eras resolve to the nearest key.
     /// </summary>
-    [Tooltip("Optional prefab for each era.")]
-    public GameObject[] prefabsPerEra;
+    [Tooltip("Optional prefab keyed by era (nearest-era fallback when a key is missing).")]
+    public PrefabPerEraDictionary prefabsPerEra = new();
 
     [Header("Content unlock")]
     [Tooltip("None = always available. Era = open from requiredEra onward. Tech = open when requiredTech is researched.")]
     public ContentUnlockMode unlockMode = ContentUnlockMode.None;
 
-    [Tooltip("Used when unlockMode is Era. Matches Player.CurrentEra (0 = starting era).")]
-    public int requiredEra = 0;
+    [Tooltip("Used when unlockMode is Era. Matches Player.CurrentEra (1 = starting era).")]
+    public int requiredEra = 1;
 
     [Tooltip("Used when unlockMode is Tech. Pending research does not unlock.")]
     public TechSO requiredTech;

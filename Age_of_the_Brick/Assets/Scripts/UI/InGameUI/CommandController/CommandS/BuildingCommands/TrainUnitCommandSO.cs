@@ -26,7 +26,12 @@ public class TrainUnitCommandSO : CommandSO
 
         
         string unitName = unitToTrain != null && owner != null ? unitToTrain.unitName : "Unit";
-        Sprite unitIcon = unitToTrain != null && owner != null ? unitToTrain.statsPerEra[owner.CurrentEra].image : null;
+        Sprite unitIcon = null;
+        if (unitToTrain != null && owner != null)
+        {
+            EraStats eraStats = unitToTrain.statsPerEra.GetForEra(owner.CurrentEra);
+            unitIcon = eraStats != null ? eraStats.image : null;
+        }
 
         return new CommandAction
         {

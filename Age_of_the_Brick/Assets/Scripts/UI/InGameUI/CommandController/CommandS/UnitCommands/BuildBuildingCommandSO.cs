@@ -50,11 +50,12 @@ public class BuildBuildingCommandSO : CommandSO
                 ? buildingToBuild.buildingName
                 : "Building";
 
-        Sprite buildingIcon =
-            buildingToBuild != null &&
-            owner != null && owner.CurrentEra < buildingToBuild.statsPerEra.Length
-                ? buildingToBuild.statsPerEra[owner.CurrentEra].image
-                : null;
+        Sprite buildingIcon = null;
+        if (buildingToBuild != null && owner != null)
+        {
+            EraStatsBuilding eraStats = buildingToBuild.statsPerEra.GetForEra(owner.CurrentEra);
+            buildingIcon = eraStats != null ? eraStats.image : null;
+        }
 
         return new CommandAction
         {

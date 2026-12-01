@@ -157,3 +157,136 @@ public class CommandActionDictionary
     : SerializableDictionary<CommandAction, int>
 {
 }
+
+
+/// <summary>
+/// Shared nearest-era lookup for int-keyed era dictionaries.
+/// Exact key wins; otherwise picks the closest key scanning low → high
+/// (ties keep the lower era).
+/// </summary>
+public static class EraDictionaryLookup
+{
+    /// <summary>
+    /// Resolves <paramref name="era"/> to a stored entry, using nearest-era fallback.
+    /// </summary>
+    public static bool TryGetNearest<TValue>(
+        SerializableDictionary<int, TValue> source,
+        int era,
+        out TValue value,
+        out int resolvedEra)
+    {
+        value = default;
+        resolvedEra = era;
+
+        if (source == null || source.Count == 0)
+            return false;
+
+        if (source.TryGetValue(era, out value))
+        {
+            resolvedEra = era;
+            return true;
+        }
+
+        bool found = false;
+        int bestKey = 0;
+        int bestDist = int.MaxValue;
+
+        List<int> keys = new List<int>(source.Keys);
+        keys.Sort();
+
+        foreach (int key in keys)
+        {
+            int dist = Mathf.Abs(key - era);
+            if (!found || dist < bestDist)
+            {
+                found = true;
+                bestDist = dist;
+                bestKey = key;
+            }
+        }
+
+        if (!found)
+            return false;
+
+        resolvedEra = bestKey;
+        return source.TryGetValue(bestKey, out value);
+    }
+}
+
+/// <summary>
+/// Prefab variants keyed by era index.
+/// </summary>
+[Serializable]
+public class PrefabPerEraDictionary : SerializableDictionary<int, GameObject>
+{
+    /// <summary>
+    /// Returns the prefab for <paramref name="era"/>, or the nearest era entry.
+    /// </summary>
+    public bool TryGetForEra(int era, out GameObject prefab) =>
+        EraDictionaryLookup.TryGetNearest(this, era, out prefab, out _);
+
+    /// <summary>
+    /// Returns the prefab for <paramref name="era"/>, or the nearest era entry,
+    /// and the resolved era key that was used.
+    /// </summary>
+    public bool TryGetForEra(int era, out GameObject prefab, out int resolvedEra) =>
+        EraDictionaryLookup.TryGetNearest(this, era, out prefab, out resolvedEra);
+
+    /// <summary>
+    /// Returns the prefab for <paramref name="era"/>, or the nearest era entry; otherwise null.
+    /// </summary>
+    public GameObject GetForEra(int era) =>
+        TryGetForEra(era, out GameObject prefab) ? prefab : null;
+}
+
+/// <summary>
+/// Unit <see cref="EraStats"/> keyed by era index.
+/// </summary>
+[Serializable]
+public class UnitStatsPerEraDictionary : SerializableDictionary<int, EraStats>
+{
+    /// <summary>
+    /// Returns era stats for <paramref name="era"/>, or the nearest era entry.
+    /// </summary>
+    public bool TryGetForEra(int era, out EraStats eraStats) =>
+        EraDictionaryLookup.TryGetNearest(this, era, out eraStats, out _);
+
+    /// <summary>
+    /// Returns era stats for <paramref name="era"/>, or the nearest era entry,
+    /// and the resolved era key that was used.
+    /// </summary>
+    public bool TryGetForEra(int era, out EraStats eraStats, out int resolvedEra) =>
+        EraDictionaryLookup.TryGetNearest(this, era, out eraStats, out resolvedEra);
+
+    /// <summary>
+    /// Returns era stats for <paramref name="era"/>, or the nearest era entry; otherwise null.
+    /// </summary>
+    public EraStats GetForEra(int era) =>
+        TryGetForEra(era, out EraStats eraStats) ? eraStats : null;
+}
+
+/// <summary>
+/// Building <see cref="EraStatsBuilding"/> keyed by era index.
+/// </summary>
+[Serializable]
+public class BuildingStatsPerEraDictionary : SerializableDictionary<int, EraStatsBuilding>
+{
+    /// <summary>
+    /// Returns era stats for <paramref name="era"/>, or the nearest era entry.
+    /// </summary>
+    public bool TryGetForEra(int era, out EraStatsBuilding eraStats) =>
+        EraDictionaryLookup.TryGetNearest(this, era, out eraStats, out _);
+
+    /// <summary>
+    /// Returns era stats for <paramref name="era"/>, or the nearest era entry,
+    /// and the resolved era key that was used.
+    /// </summary>
+    public bool TryGetForEra(int era, out EraStatsBuilding eraStats, out int resolvedEra) =>
+        EraDictionaryLookup.TryGetNearest(this, era, out eraStats, out resolvedEra);
+
+    /// <summary>
+    /// Returns era stats for <paramref name="era"/>, or the nearest era entry; otherwise null.
+    /// </summary>
+    public EraStatsBuilding GetForEra(int era) =>
+        TryGetForEra(era, out EraStatsBuilding eraStats) ? eraStats : null;
+}

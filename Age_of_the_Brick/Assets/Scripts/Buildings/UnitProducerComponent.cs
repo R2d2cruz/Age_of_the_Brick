@@ -108,7 +108,9 @@ public class UnitProducerComponent : MonoBehaviour, IActionProvider
             this.producer = producer;
             this.owner = owner;
             reservedSpace = stats != null ? Math.Max(0, stats.unitSpace) : 0;
-            icon = stats.statsPerEra[stats.hasVisualEvolution ? owner.CurrentEra : 0].image;
+            int iconEra = owner != null ? owner.CurrentEra : Player.StartingEra;
+            EraStats eraStats = stats != null ? stats.statsPerEra.GetForEra(iconEra) : null;
+            icon = eraStats != null ? eraStats.image : null;
         }
 
         public string TaskName => stats.unitName;
@@ -119,14 +121,11 @@ public class UnitProducerComponent : MonoBehaviour, IActionProvider
         {
             ReleaseReservation();
 
-            int currentEra = owner != null ? owner.CurrentEra : 0;
-            
-            // Selección del modelo por Era
-            GameObject prefabToSpawn = stats.prefabsPerEra[0];
-            if (stats.hasVisualEvolution && currentEra < stats.prefabsPerEra.Length)
-            {
-                prefabToSpawn = stats.prefabsPerEra[currentEra];
-            }
+            int currentEra = owner != null ? owner.CurrentEra : Player.StartingEra;
+
+            GameObject prefabToSpawn = stats.prefabsPerEra.GetForEra(currentEra);
+            if (prefabToSpawn == null)
+                return;
 
             // Usamos la función auxiliar del productor
             Vector3 spawnPos = producer.GetSpawnPosition();

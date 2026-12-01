@@ -207,7 +207,9 @@ public class BuildingPlacementHandler : MonoBehaviour
             Vector3 snappedPosition = new Vector3(snappedX, hit.point.y, snappedZ);
             ghostInstance.transform.position = snappedPosition;
 
-            Vector2Int bSize = currentStatsToBuild.statsPerEra[playerEra].gridSize;
+            EraStatsBuilding eraStats = currentStatsToBuild.statsPerEra.GetForEra(playerEra);
+            if (eraStats == null) return;
+            Vector2Int bSize = eraStats.gridSize;
 
             // Total building size in world units.
             float worldWidth = bSize.x * studSize;
@@ -303,12 +305,11 @@ public class BuildingPlacementHandler : MonoBehaviour
     /// </returns>
     private GameObject GetPrefabForEra(BuildingStats stats, int era)
     {
-        if (stats.prefabsPerEra != null && stats.prefabsPerEra.Length > 0)
-        {
-            return (stats.hasVisualEvolution && era < stats.prefabsPerEra.Length) 
-                ? stats.prefabsPerEra[era] : stats.prefabsPerEra[0];
-        }
-        return null;
+        if (stats == null || stats.prefabsPerEra == null || stats.prefabsPerEra.Count == 0)
+            return null;
+
+        int resolvedEra = era > 0 ? era : Player.StartingEra;
+        return stats.prefabsPerEra.GetForEra(resolvedEra);
     }
 
     /// <summary>
@@ -321,7 +322,9 @@ public class BuildingPlacementHandler : MonoBehaviour
         {
             Gizmos.color = isPlacementValid ? new Color(0, 1, 0, 0.3f) : new Color(1, 0, 0, 0.3f);
 
-            Vector2Int bSize = currentStatsToBuild.statsPerEra[playerEra].gridSize;
+            EraStatsBuilding gizmoEraStats = currentStatsToBuild.statsPerEra.GetForEra(playerEra);
+            if (gizmoEraStats == null) return;
+            Vector2Int bSize = gizmoEraStats.gridSize;
 
             float worldWidth = bSize.x * studSize;
             float worldLength = bSize.y * studSize;
