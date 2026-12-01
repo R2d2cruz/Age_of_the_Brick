@@ -47,6 +47,9 @@ public class VisionSystem : MonoBehaviour
         TickVision();
     }
 
+    /// <summary>
+    /// Creates per-player vision grids once at init. If PlayerManager.CreatePlayers recreates players mid-session, grids must be re-assigned (not implemented).
+    /// </summary>
     void TryInitializeGrids()
     {
         if (mapBounds == null || !mapBounds.IsValid)
