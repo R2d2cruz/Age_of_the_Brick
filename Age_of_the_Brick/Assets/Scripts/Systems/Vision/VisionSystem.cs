@@ -132,5 +132,68 @@ public class VisionSystem : MonoBehaviour
         }
     }
 
-    // Gizmos filled in Task 5
+    void OnDrawGizmos()
+    {
+        if (!drawVisionGizmos || !Application.isPlaying)
+            return;
+        if (playerManager == null)
+            playerManager = PlayerManager.Instance;
+        if (playerManager == null)
+            return;
+
+        Player local = playerManager.GetLocalPlayer();
+        if (local == null || local.Vision == null)
+            return;
+
+        VisionGrid grid = local.Vision;
+
+        for (int z = 0; z < grid.Height; z++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                Vector3 center = grid.CellToWorldCenter(x, z);
+                VisionCellState state = grid.GetState(center);
+                if (state == VisionCellState.Explored)
+                {
+                    Gizmos.color = exploredColor;
+                    Gizmos.DrawCube(center + Vector3.up * 0.05f, new Vector3(grid.CellSize * 0.9f, 0.05f, grid.CellSize * 0.9f));
+                }
+            }
+        }
+
+        Gizmos.color = visibleColor;
+        IReadOnlyList<int> visible = grid.VisibleCellIndices;
+        for (int i = 0; i < visible.Count; i++)
+        {
+            int idx = visible[i];
+            int x = idx % grid.Width;
+            int z = idx / grid.Width;
+            Vector3 center = grid.CellToWorldCenter(x, z);
+            Gizmos.DrawCube(center + Vector3.up * 0.05f, new Vector3(grid.CellSize * 0.9f, 0.05f, grid.CellSize * 0.9f));
+        }
+
+        if (!drawProviderRadii)
+            return;
+
+        Gizmos.color = Color.cyan;
+        StampProviderGizmoRadii(local);
+    }
+
+    void StampProviderGizmoRadii(Player owner)
+    {
+        foreach (Unit u in owner.Registry.allUnits)
+        {
+            if (u == null || u.state != SelectableState.Alive || u.currentStats == null)
+                continue;
+            if (u.currentStats.visionRange <= 0) continue;
+            Gizmos.DrawWireSphere(u.transform.position, u.currentStats.visionRange);
+        }
+        foreach (Building b in owner.Registry.allBuildings)
+        {
+            if (b == null || !b.IsFullyBuilt || b.currentStats == null)
+                continue;
+            if (b.currentStats.visionRange <= 0) continue;
+            Gizmos.DrawWireSphere(b.transform.position, b.currentStats.visionRange);
+        }
+    }
 }
