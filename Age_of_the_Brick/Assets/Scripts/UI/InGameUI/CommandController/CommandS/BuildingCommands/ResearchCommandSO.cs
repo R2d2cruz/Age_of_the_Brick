@@ -17,6 +17,8 @@ public class ResearchCommandSO : CommandSO
         if (owner == null) return false;
         if (owner.HasResearched(techToResearch)) return false;
         if (!owner.HasTechPrerequisitesMet(techToResearch)) return false;
+        if (techToResearch.advancesEra && owner.CurrentEra != techToResearch.requiredEra)
+            return false;
         return true;
     }
 

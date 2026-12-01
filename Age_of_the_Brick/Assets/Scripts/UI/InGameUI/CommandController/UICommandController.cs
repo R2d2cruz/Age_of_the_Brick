@@ -104,6 +104,7 @@ public class UICommandController : MonoBehaviour
         {
             localPlayer.OnResourceChanged -= HandleResourceChanged;
             localPlayer.OnTechResearched -= HandleTechResearched;
+            localPlayer.OnEraChanged -= HandleEraChanged;
         }
 
         if (activeQueue != null)
@@ -125,6 +126,7 @@ public class UICommandController : MonoBehaviour
         {
             localPlayer.OnResourceChanged -= HandleResourceChanged;
             localPlayer.OnTechResearched -= HandleTechResearched;
+            localPlayer.OnEraChanged -= HandleEraChanged;
         }
 
         localPlayer = newLocalPlayer;
@@ -133,6 +135,7 @@ public class UICommandController : MonoBehaviour
         {
             localPlayer.OnResourceChanged += HandleResourceChanged;
             localPlayer.OnTechResearched += HandleTechResearched;
+            localPlayer.OnEraChanged += HandleEraChanged;
         }
     }
 
@@ -158,6 +161,16 @@ public class UICommandController : MonoBehaviour
         {
             RefreshGrid();
         }
+    }
+
+    /// <summary>
+    /// Triggered when the local player advances era.
+    /// Refreshes the command grid so era-gated commands appear without reselecting.
+    /// </summary>
+    private void HandleEraChanged(int newEra)
+    {
+        if (commandPanelContainer.activeSelf)
+            RefreshGrid();
     }
 
     /// <summary>

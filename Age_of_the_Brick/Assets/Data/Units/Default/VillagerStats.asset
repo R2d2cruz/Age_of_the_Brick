@@ -22,96 +22,67 @@ MonoBehaviour:
       Value: 50
   trainingTime: 10
   statsPerEra:
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 50
-    lightDefense: 0
-    heavyDefense: 0
-    visionRange: 24
-    moveSpeed: 2.6
-    range: 1
-    attackSpeed: 2.6
-    lightAttack: 2
-    heavyAttack: 0
-    buildingMultiplier: 4
-    healSpeed: 0
-    buildSpeed: 2
-    buildHealth: 20
-    gatherSpeed: 1.5
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 55
-    lightDefense: 1
-    heavyDefense: 0
-    visionRange: 7
-    moveSpeed: 2.6
-    range: 1
-    attackSpeed: 2.6
-    lightAttack: 3
-    heavyAttack: 0
-    buildingMultiplier: 4
-    healSpeed: 0
-    buildSpeed: 22
-    buildHealth: 0
-    gatherSpeed: 1.5
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 60
-    lightDefense: 1
-    heavyDefense: 1
-    visionRange: 8
-    moveSpeed: 2.6
-    range: 1
-    attackSpeed: 2
-    lightAttack: 4
-    heavyAttack: 0
-    buildingMultiplier: 4
-    healSpeed: 0
-    buildSpeed: 24
-    buildHealth: 0
-    gatherSpeed: 1.5
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 65
-    lightDefense: 2
-    heavyDefense: 1
-    visionRange: 9
-    moveSpeed: 2.6
-    range: 1
-    attackSpeed: 2
-    lightAttack: 5
-    heavyAttack: 0
-    buildingMultiplier: 4
-    healSpeed: 0
-    buildSpeed: 28
-    buildHealth: 0
-    gatherSpeed: 1.5
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 70
-    lightDefense: 2
-    heavyDefense: 2
-    visionRange: 9
-    moveSpeed: 2.6
-    range: 1
-    attackSpeed: 2
-    lightAttack: 6
-    heavyAttack: 0
-    buildingMultiplier: 4
-    healSpeed: 0
-    buildSpeed: 30
-    buildHealth: 0
-    gatherSpeed: 1.5
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 75
-    lightDefense: 3
-    heavyDefense: 2
-    visionRange: 9
-    moveSpeed: 2.6
-    range: 1
-    attackSpeed: 2
-    lightAttack: 7
-    heavyAttack: 0
-    buildingMultiplier: 4
-    healSpeed: 0
-    buildSpeed: 32
-    buildHealth: 0
-    gatherSpeed: 1.5
+    entries:
+    - Key: 1
+      Value:
+        image: {fileID: 0}
+        health: 0
+        lightDefense: 0
+        heavyDefense: 0
+        visionRange: 0
+        moveSpeed: 0
+        range: 0
+        attackSpeed: 0
+        lightAttack: 0
+        heavyAttack: 0
+        buildingMultiplier: 0
+        projectileTrackTime: 0
+        projectileSpeed: 0
+        healSpeed: 0
+        buildSpeed: 0
+        buildHealth: 0
+        gatherSpeed: 0
+    - Key: 2
+      Value:
+        image: {fileID: 0}
+        health: 0
+        lightDefense: 0
+        heavyDefense: 0
+        visionRange: 0
+        moveSpeed: 0
+        range: 0
+        attackSpeed: 0
+        lightAttack: 0
+        heavyAttack: 0
+        buildingMultiplier: 0
+        projectileTrackTime: 0
+        projectileSpeed: 0
+        healSpeed: 0
+        buildSpeed: 0
+        buildHealth: 0
+        gatherSpeed: 0
+    - Key: 3
+      Value:
+        image: {fileID: 0}
+        health: 0
+        lightDefense: 0
+        heavyDefense: 0
+        visionRange: 0
+        moveSpeed: 0
+        range: 0
+        attackSpeed: 0
+        lightAttack: 0
+        heavyAttack: 0
+        buildingMultiplier: 0
+        projectileTrackTime: 0
+        projectileSpeed: 0
+        healSpeed: 0
+        buildSpeed: 0
+        buildHealth: 0
+        gatherSpeed: 0
   hasVisualEvolution: 0
   prefabsPerEra:
-  - {fileID: 614954035464766975, guid: 3fe21defe7ad9e64b892d988aee8e275, type: 3}
+    entries: []
+  unlockMode: 2
+  requiredEra: 0
+  requiredTech: {fileID: 11400000, guid: e3f4a5b6c7d809182736455463728401, type: 2}

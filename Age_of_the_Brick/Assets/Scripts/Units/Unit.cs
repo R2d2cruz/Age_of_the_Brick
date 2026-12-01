@@ -296,27 +296,61 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
         RefreshStats();
     }
 
+    /// <summary>
+    /// Era index of the visual prefab currently represented by this instance.
+    /// <c>-1</c> means not bound yet (scene-placed or freshly spawned).
+    /// </summary>
+    private int appliedVisualEra = -1;
+
     // ============================================================
     // ERA CHANGE AND EVOLUTION
     // ============================================================
 
     /// <summary>
-    /// Handles era change: updates stats or model depending on unit type.
+    /// Handles era change: updates stats or swaps the visual prefab when evolution is enabled.
     /// </summary>
+    /// <remarks>
+    /// Visual evolution must not run on every <see cref="Initialize"/> call: the new
+    /// instance would call <see cref="Initialize"/> again and spawn forever.
+    /// First bind only refreshes stats; prefab swap happens when the era index changes.
+    /// </remarks>
     private void HandleEraChange(int newEra)
     {
-        if (stats.hasVisualEvolution)
-        {
-            GameObject newGO = Instantiate(stats.prefabsPerEra[newEra], transform.position, transform.rotation);
-            Unit newUnit = newGO.GetComponent<Unit>();
-            newUnit.Initialize(Owner);
-            newUnit.InheritFrom(this, newEra);
-            Destroy(gameObject);
-        }
-        else
+        if (stats == null) return;
+
+        if (!stats.hasVisualEvolution
+            || stats.prefabsPerEra == null
+            || stats.prefabsPerEra.Count == 0
+            || !stats.prefabsPerEra.TryGetForEra(newEra, out GameObject prefab, out int resolvedEra)
+            || prefab == null)
         {
             UpdateStats(newEra);
+            return;
         }
+
+        // Already showing this resolved era's model (including a prior swap target).
+        if (appliedVisualEra == resolvedEra)
+        {
+            UpdateStats(newEra);
+            return;
+        }
+
+        // First Initialize on a scene-placed or producer-spawned instance: the prefab
+        // is already the correct one for the current era. Only bind the index.
+        if (appliedVisualEra < 0)
+        {
+            appliedVisualEra = resolvedEra;
+            UpdateStats(newEra);
+            return;
+        }
+
+        GameObject newGO = Instantiate(prefab, transform.position, transform.rotation);
+        Unit newUnit = newGO.GetComponent<Unit>();
+        // Mark before Initialize so the new instance does not evolve again into itself.
+        newUnit.appliedVisualEra = resolvedEra;
+        newUnit.Initialize(Owner);
+        newUnit.InheritFrom(this, newEra);
+        Destroy(gameObject);
     }
 
     // ============================================================
@@ -339,7 +373,7 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
         if (Owner != null)
             RefreshStats(Owner.CurrentEra);
         else
-            RefreshStats(0);
+            RefreshStats(Player.StartingEra);
     }
 
     /// <summary>
@@ -347,11 +381,14 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
     /// </summary>
     private void RefreshStats(int era)
     {
-        if (stats == null || stats.statsPerEra == null || stats.statsPerEra.Length == 0) return;
-        int clampedEra = Mathf.Clamp(era, 0, stats.statsPerEra.Length - 1);
+        if (stats == null
+            || stats.statsPerEra == null
+            || !stats.statsPerEra.TryGetForEra(era, out EraStats eraBase, out int resolvedEra)
+            || eraBase == null)
+            return;
 
         EraStats oldStats = currentStats;
-        EraStats next = TechStatApply.CloneEraStats(stats.statsPerEra[clampedEra]);
+        EraStats next = TechStatApply.CloneEraStats(eraBase);
         if (next == null) return;
 
         if (Owner != null)
@@ -387,9 +424,9 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
             agent.speed = currentStats.moveSpeed;
 
         ChangeAnimatorMultiplier("moveSpeedMultiplier", currentStats.moveSpeed);
-        if (TryGetComponent(out IGatherer gatherer)) gatherer.OnEraChanged(clampedEra);
-        if (TryGetComponent(out IAttacker attacker)) attacker.OnEraChanged(clampedEra);
-        if (TryGetComponent(out IBuilder builder)) builder.OnEraChanged(clampedEra);
+        if (TryGetComponent(out IGatherer gatherer)) gatherer.OnEraChanged(resolvedEra);
+        if (TryGetComponent(out IAttacker attacker)) attacker.OnEraChanged(resolvedEra);
+        if (TryGetComponent(out IBuilder builder)) builder.OnEraChanged(resolvedEra);
     }
 
     /// <summary>
@@ -397,7 +434,9 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
     /// </summary>
     public void InheritFrom(Unit oldUnit, int era)
     {
-        currentHealth = Mathf.Min(oldUnit.currentHealth, stats.statsPerEra[era].health);
+        EraStats eraBase = stats != null ? stats.statsPerEra.GetForEra(era) : null;
+        float eraHealth = eraBase != null ? eraBase.health : oldUnit.currentHealth;
+        currentHealth = Mathf.Min(oldUnit.currentHealth, eraHealth);
         UpdateStats(era);
 
         if (oldUnit.TryGetComponent(out IGatherer oldGatherer) && TryGetComponent(out IGatherer gatherer))

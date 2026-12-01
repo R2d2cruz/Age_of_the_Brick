@@ -20,7 +20,7 @@ MonoBehaviour:
     - Key: 0
       Value: 75
   researchTime: 5
-  requiredEra: 0
+  requiredEra: 1
   requiredTechs:
   - {fileID: 11400000, guid: a7f6e5d4c3b2a1908172635445362710, type: 2}
   targetUnitRoles:

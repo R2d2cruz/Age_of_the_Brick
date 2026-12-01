@@ -9,7 +9,7 @@ public class TechStatApplyTests
     {
         var tech = ScriptableObject.CreateInstance<TechSO>();
         var unitStats = ScriptableObject.CreateInstance<UnitStats>();
-        unitStats.role = UnitRole.Frontline;
+        unitStats.role = UnitRole.Infantry;
 
         Assert.IsTrue(TechStatApply.MatchesUnit(tech, unitStats));
     }
@@ -18,9 +18,9 @@ public class TechStatApplyTests
     public void MatchesUnit_WhenRoleFilterExcludes_ReturnsFalse()
     {
         var tech = ScriptableObject.CreateInstance<TechSO>();
-        tech.targetUnitRoles = new List<UnitRole> { UnitRole.Skirmisher };
+        tech.targetUnitRoles = new List<UnitRole> { UnitRole.Cavalry };
         var unitStats = ScriptableObject.CreateInstance<UnitStats>();
-        unitStats.role = UnitRole.Frontline;
+        unitStats.role = UnitRole.Infantry;
 
         Assert.IsFalse(TechStatApply.MatchesUnit(tech, unitStats));
     }

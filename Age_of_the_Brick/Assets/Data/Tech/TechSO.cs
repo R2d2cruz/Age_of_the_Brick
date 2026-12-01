@@ -12,7 +12,11 @@ public class TechSO : ScriptableObject
     [Header("Research")]
     public ResourceCostDictionary researchCosts = new();
     public float researchTime = 10f;
-    public int requiredEra = 0;
+    public int requiredEra = 1;
+
+    [Header("Era advance")]
+    [Tooltip("When true, completing this tech advances the player era once if CurrentEra still equals requiredEra.")]
+    public bool advancesEra = false;
 
     [Header("Prerequisites (reserved — not evaluated in slice 1)")]
     public List<TechSO> requiredTechs = new();

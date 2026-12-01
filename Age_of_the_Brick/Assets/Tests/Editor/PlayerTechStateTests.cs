@@ -7,7 +7,7 @@ public class PlayerTechStateTests
     {
         var tech = ScriptableObject.CreateInstance<TechSO>();
         tech.techName = "Forge";
-        tech.requiredEra = 0;
+        tech.requiredEra = Player.StartingEra;
         tech.researchCosts = new ResourceCostDictionary();
         tech.researchCosts.Set(ResourceType.TreeBricks, cost);
         return tech;

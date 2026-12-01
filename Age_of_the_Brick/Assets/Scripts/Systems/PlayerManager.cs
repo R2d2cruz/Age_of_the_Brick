@@ -51,7 +51,7 @@ public class PlayerManager : MonoBehaviour
             players.Add(i, new Player(
                 i,
                 $"Player{i + 1}",
-                0,
+                Player.StartingEra,
                 playerMat,
                 startingPopulationCapacity,
                 populationHardCap));

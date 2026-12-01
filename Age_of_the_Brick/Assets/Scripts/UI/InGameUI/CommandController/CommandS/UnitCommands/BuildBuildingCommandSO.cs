@@ -17,6 +17,19 @@ public class BuildBuildingCommandSO : CommandSO
     /// </summary>
     public BuildingStats buildingToBuild;
 
+    public override bool ShouldDisplayAction(Selectable context)
+    {
+        if (buildingToBuild == null) return false;
+
+        if (buildingToBuild.unlockMode == ContentUnlockMode.None)
+            return true;
+
+        if (context == null) return false;
+        Player owner = PlayerManager.Instance?.GetPlayer(context.ownerPlayerId);
+        if (owner == null) return false;
+        return owner.IsBuildingUnlocked(buildingToBuild);
+    }
+
     /// <summary>
     /// Creates a runtime command action for the specified context.
     /// </summary>
@@ -37,11 +50,12 @@ public class BuildBuildingCommandSO : CommandSO
                 ? buildingToBuild.buildingName
                 : "Building";
 
-        Sprite buildingIcon =
-            buildingToBuild != null &&
-            owner != null && owner.CurrentEra < buildingToBuild.statsPerEra.Length
-                ? buildingToBuild.statsPerEra[owner.CurrentEra].image
-                : null;
+        Sprite buildingIcon = null;
+        if (buildingToBuild != null && owner != null)
+        {
+            EraStatsBuilding eraStats = buildingToBuild.statsPerEra.GetForEra(owner.CurrentEra);
+            buildingIcon = eraStats != null ? eraStats.image : null;
+        }
 
         return new CommandAction
         {

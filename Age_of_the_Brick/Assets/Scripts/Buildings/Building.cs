@@ -169,7 +169,7 @@ public class Building : Selectable, IActionProvider
         if (Owner != null)
             RefreshStats(Owner.CurrentEra);
         else
-            RefreshStats(0);
+            RefreshStats(Player.StartingEra);
     }
 
     /// <summary>
@@ -177,11 +177,14 @@ public class Building : Selectable, IActionProvider
     /// </summary>
     private void RefreshStats(int era)
     {
-        if (stats == null || stats.statsPerEra == null || stats.statsPerEra.Length == 0) return;
-        int clampedEra = Mathf.Clamp(era, 0, stats.statsPerEra.Length - 1);
+        if (stats == null
+            || stats.statsPerEra == null
+            || !stats.statsPerEra.TryGetForEra(era, out EraStatsBuilding eraBase)
+            || eraBase == null)
+            return;
 
         EraStatsBuilding oldStats = currentStats;
-        EraStatsBuilding next = TechStatApply.CloneEraStatsBuilding(stats.statsPerEra[clampedEra]);
+        EraStatsBuilding next = TechStatApply.CloneEraStatsBuilding(eraBase);
         if (next == null) return;
 
         if (Owner != null)

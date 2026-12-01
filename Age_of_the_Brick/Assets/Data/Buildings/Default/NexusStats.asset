@@ -21,16 +21,34 @@ MonoBehaviour:
       Value: 20
   buildTime: 0
   statsPerEra:
-  - image: {fileID: 21300000, guid: 1829b759cac1f4a40aed838b2e739bfe, type: 3}
-    health: 500
-    lightDefense: 0
-    heavyDefense: 0
-    visionRange: 20
-    gridSize: {x: 16, y: 16}
-    garrisonCapacity: 0
-    attackRange: 0
-    lightAttack: 0
-    heavyAttack: 0
+    entries:
+    - Key: 0
+      Value:
+        image: {fileID: 0}
+        health: 0
+        lightDefense: 0
+        heavyDefense: 0
+        visionRange: 0
+        gridSize: {x: 0, y: 0}
+        garrisonCapacity: 0
+        attackRange: 0
+        lightAttack: 0
+        heavyAttack: 0
+    - Key: 0
+      Value:
+        image: {fileID: 0}
+        health: 0
+        lightDefense: 0
+        heavyDefense: 0
+        visionRange: 0
+        gridSize: {x: 0, y: 0}
+        garrisonCapacity: 0
+        attackRange: 0
+        lightAttack: 0
+        heavyAttack: 0
   hasVisualEvolution: 0
   prefabsPerEra:
-  - {fileID: 4116068179873920501, guid: 332d61bd83593424ea993b02ca315e3c, type: 3}
+    entries: []
+  unlockMode: 1
+  requiredEra: 1
+  requiredTech: {fileID: 0}
