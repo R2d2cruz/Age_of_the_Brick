@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -23,6 +24,9 @@ public class VisionSystem : MonoBehaviour
     [SerializeField] private bool drawProviderRadii = false;
     [SerializeField] private Color visibleColor = new Color(0.2f, 1f, 0.2f, 0.35f);
     [SerializeField] private Color exploredColor = new Color(0.5f, 0.5f, 0.5f, 0.2f);
+
+    /// <summary>Raised after each successful vision grid tick (all players updated).</summary>
+    public event Action OnAfterVisionTick;
 
     float _timer;
     bool _loggedBoundsError;
@@ -105,6 +109,8 @@ public class VisionSystem : MonoBehaviour
                 // Future: for each ally of player, StampProviders(grid, ally);
             }
         }
+
+        OnAfterVisionTick?.Invoke();
     }
 
     static void StampProviders(VisionGrid grid, Player owner)
