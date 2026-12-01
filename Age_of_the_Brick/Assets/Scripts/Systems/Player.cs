@@ -17,6 +17,19 @@ public class Player
     // ✅ Registro de objetos poseídos
     public UnitRegistry Registry { get; private set; } = new UnitRegistry();
 
+    /// <summary>
+    /// Per-player vision/exploration grid. Null until VisionSystem initializes.
+    /// </summary>
+    public VisionGrid Vision { get; private set; }
+
+    /// <summary>
+    /// Called by VisionSystem when grids are created or rebuilt.
+    /// </summary>
+    public void AssignVisionGrid(VisionGrid grid)
+    {
+        Vision = grid;
+    }
+
     private Dictionary<ResourceType, int> resources = new Dictionary<ResourceType, int>
     {
         { ResourceType.TreeBricks, 0 },

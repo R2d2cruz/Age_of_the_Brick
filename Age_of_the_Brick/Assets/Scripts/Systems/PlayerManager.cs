@@ -96,6 +96,14 @@ public class PlayerManager : MonoBehaviour
     }
 
     /// <summary>
+    /// All registered players (human and AI slots).
+    /// </summary>
+    public List<Player> GetAllPlayers()
+    {
+        return new List<Player>(players.Values);
+    }
+
+    /// <summary>
     /// Gets the current local player instance.
     /// </summary>
     public Player GetLocalPlayer()
