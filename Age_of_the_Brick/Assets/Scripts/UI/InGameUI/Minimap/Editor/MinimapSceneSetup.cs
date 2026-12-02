@@ -64,6 +64,14 @@ public static class MinimapSceneSetup
         visionOverlay.color = Color.white;
         visionOverlay.raycastTarget = false;
 
+        // Unit / building / resource blips (one mesh), drawn above the fog overlay.
+        RectTransform dotsRt = GetOrCreateChild(mapContent, "Dots");
+        Stretch(dotsRt);
+        MinimapDotsGraphic dotsGraphic = GetOrAdd<MinimapDotsGraphic>(dotsRt.gameObject);
+        dotsGraphic.color = Color.white;
+        dotsGraphic.raycastTarget = false;
+        dotsRt.SetSiblingIndex(Mathf.Min(visionRt.GetSiblingIndex() + 1, mapContent.childCount - 1));
+
         // HUD-aligned camera rectangle lives under the unrotated root, not MapContent.
         Transform oldFrame = mapContent.Find("CameraFrame");
         if (oldFrame != null)
@@ -87,6 +95,7 @@ public static class MinimapSceneSetup
         so.FindProperty("mapContent").objectReferenceValue = mapContent;
         so.FindProperty("cameraFrame").objectReferenceValue = frame;
         so.FindProperty("visionOverlay").objectReferenceValue = visionOverlay;
+        so.FindProperty("dotsGraphic").objectReferenceValue = dotsGraphic;
         so.FindProperty("playerManager").objectReferenceValue = playerManager;
         so.FindProperty("visionSystem").objectReferenceValue = visionSystem;
         so.FindProperty("mapYaw").floatValue = 45f;

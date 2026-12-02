@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -17,8 +19,46 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
     [SerializeField] private RawImage visionOverlay;
     [SerializeField] private PlayerManager playerManager;
     [SerializeField] private VisionSystem visionSystem;
+    [SerializeField] private MinimapDotsGraphic dotsGraphic;
+
+    [Header("Minimap dots")]
+    [SerializeField] private float unitHalfSize = 1.5f;
+    [SerializeField] private float buildingHalfSize = 3f;
+    [SerializeField] private float resourceHalfSize = 1f;
+    [SerializeField] private Color localFallbackColor = new Color(0.2f, 0.5f, 1f, 1f);
+    [SerializeField] private Color enemyFallbackColor = new Color(0.9f, 0.2f, 0.2f, 1f);
+    [SerializeField] private Color neutralColor = new Color(0.75f, 0.75f, 0.75f, 1f);
+    [SerializeField] private List<ResourceColorEntry> resourceColors = new List<ResourceColorEntry>
+    {
+        new ResourceColorEntry(ResourceType.TreeBricks, new Color(0.45f, 0.28f, 0.12f, 1f)),
+        new ResourceColorEntry(ResourceType.BrickFood, new Color(0.2f, 0.7f, 0.25f, 1f)),
+        new ResourceColorEntry(ResourceType.BricklonBlocks, new Color(0.55f, 0.55f, 0.6f, 1f)),
+        new ResourceColorEntry(ResourceType.RoyalCoins, new Color(0.95f, 0.8f, 0.15f, 1f)),
+        new ResourceColorEntry(ResourceType.BrikionFragments, new Color(0.55f, 0.3f, 0.85f, 1f)),
+    };
+
     [SerializeField] private float mapYaw = 45f;
     [SerializeField, Range(0f, 0.2f)] private float frameScreenInset = 0f;
+
+    /// <summary>Inspector-friendly pair mapping a resource type to its minimap color.</summary>
+    [Serializable]
+    public struct ResourceColorEntry
+    {
+        public ResourceType type;
+        public Color color;
+
+        public ResourceColorEntry(ResourceType type, Color color)
+        {
+            this.type = type;
+            this.color = color;
+        }
+    }
+
+    private readonly MinimapDotCollector _collector = new MinimapDotCollector();
+    private MinimapBuildingGhostStore _ghosts = new MinimapBuildingGhostStore();
+    private readonly List<MinimapDot> _dots = new List<MinimapDot>(128);
+    private readonly List<Resource> _resources = new List<Resource>(64);
+    private readonly Dictionary<ResourceType, Color> _resourceColorMap = new Dictionary<ResourceType, Color>();
 
     private RectTransform _root;
     private bool _warnedMissing;
@@ -39,6 +79,7 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
         ApplyMapContentLayout();
         EnsureCameraFrameUnderRoot();
         EnsureVisionOverlay();
+        EnsureDotsGraphic();
     }
 
     private void OnEnable()
@@ -46,6 +87,7 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
         ApplyMapContentLayout();
         EnsureCameraFrameUnderRoot();
         EnsureVisionOverlay();
+        EnsureDotsGraphic();
 
         if (visionSystem == null)
             visionSystem = FindFirstObjectByType<VisionSystem>();
@@ -57,6 +99,7 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
             playerManager.OnLocalPlayerChanged += HandleLocalPlayerChanged;
 
         RefreshVisionOverlay();
+        RefreshDots();
     }
 
     private void OnDisable()
@@ -78,6 +121,7 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
 
     private void OnValidate()
     {
+        _resourceColorMap.Clear();
         if (mapContent != null)
             mapContent.localEulerAngles = new Vector3(0f, 0f, mapYaw);
     }
@@ -109,12 +153,19 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
         TryPan(eventData);
     }
 
-    private void HandleAfterVisionTick() => RefreshVisionOverlay();
+    private void HandleAfterVisionTick()
+    {
+        RefreshVisionOverlay();
+        RefreshDots();
+    }
 
     private void HandleLocalPlayerChanged(Player _)
     {
         _warnedMissingVision = false;
+        // Ghosts are per-viewer knowledge; do not carry them across local player switches.
+        _ghosts = new MinimapBuildingGhostStore();
         RefreshVisionOverlay();
+        RefreshDots();
     }
 
     private void TryPan(PointerEventData eventData)
@@ -320,6 +371,71 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
 
         visionOverlay.raycastTarget = false;
         visionOverlay.color = Color.white;
+    }
+
+    private void EnsureDotsGraphic()
+    {
+        if (mapContent == null) return;
+
+        if (dotsGraphic == null)
+        {
+            Transform existing = mapContent.Find("Dots");
+            if (existing != null)
+                dotsGraphic = existing.GetComponent<MinimapDotsGraphic>();
+        }
+
+        if (dotsGraphic == null)
+        {
+            var go = new GameObject("Dots", typeof(RectTransform), typeof(CanvasRenderer), typeof(MinimapDotsGraphic));
+            go.transform.SetParent(mapContent, false);
+            dotsGraphic = go.GetComponent<MinimapDotsGraphic>();
+        }
+
+        RectTransform rt = dotsGraphic.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+        rt.localEulerAngles = Vector3.zero;
+        rt.localScale = Vector3.one;
+        // Directly after VisionOverlay so blips draw above the fog overlay.
+        int overlayIndex = visionOverlay != null ? visionOverlay.rectTransform.GetSiblingIndex() : 0;
+        rt.SetSiblingIndex(Mathf.Min(overlayIndex + 1, mapContent.childCount - 1));
+
+        dotsGraphic.raycastTarget = false;
+        dotsGraphic.color = Color.white;
+    }
+
+    private void RebuildResourceColorMap()
+    {
+        _resourceColorMap.Clear();
+        if (resourceColors == null) return;
+        for (int i = 0; i < resourceColors.Count; i++)
+            _resourceColorMap[resourceColors[i].type] = resourceColors[i].color;
+    }
+
+    private void RefreshDots()
+    {
+        EnsureDotsGraphic();
+        if (dotsGraphic == null || mapBounds == null || !mapBounds.IsValid || mapContent == null)
+            return;
+
+        if (playerManager == null)
+            playerManager = PlayerManager.Instance;
+        Player local = playerManager != null ? playerManager.GetLocalPlayer() : null;
+
+        if (_resourceColorMap.Count == 0)
+            RebuildResourceColorMap();
+
+        // Resource nodes are not in UnitRegistry; re-scan once per vision tick (MVP).
+        _resources.Clear();
+        _resources.AddRange(FindObjectsByType<Resource>(FindObjectsSortMode.None));
+
+        _collector.Collect(
+            playerManager, local, mapBounds, mapContent.rect, _ghosts,
+            localFallbackColor, enemyFallbackColor, neutralColor, _resourceColorMap,
+            unitHalfSize, buildingHalfSize, resourceHalfSize, _resources, _dots);
+        dotsGraphic.SetDots(_dots);
     }
 
     private void EnsureCameraFrameUnderRoot()
