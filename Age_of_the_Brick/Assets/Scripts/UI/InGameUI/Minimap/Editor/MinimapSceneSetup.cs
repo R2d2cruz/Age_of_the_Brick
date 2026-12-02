@@ -57,11 +57,27 @@ public static class MinimapSceneSetup
         bgImage.color = new Color32(0x2A, 0x4A, 0x2A, 0xFF);
         bgImage.raycastTarget = false;
 
-        RectTransform frameRect = GetOrCreateChild(mapContent, "CameraFrame");
+        // Unexplored fog overlay (texture filled at runtime from VisionGrid).
+        RectTransform visionRt = GetOrCreateChild(mapContent, "VisionOverlay");
+        Stretch(visionRt);
+        RawImage visionOverlay = GetOrAdd<RawImage>(visionRt.gameObject);
+        visionOverlay.color = Color.white;
+        visionOverlay.raycastTarget = false;
+
+        // HUD-aligned camera rectangle lives under the unrotated root, not MapContent.
+        Transform oldFrame = mapContent.Find("CameraFrame");
+        if (oldFrame != null)
+            Undo.DestroyObjectImmediate(oldFrame.gameObject);
+
+        RectTransform frameRect = GetOrCreateChild(viewRect, "CameraFrame");
         Stretch(frameRect);
+        frameRect.SetAsLastSibling();
         MinimapCameraFrameGraphic frame = GetOrAdd<MinimapCameraFrameGraphic>(frameRect.gameObject);
         frame.color = new Color(1f, 1f, 0.6f, 1f);
         frame.raycastTarget = false;
+
+        PlayerManager playerManager = Object.FindFirstObjectByType<PlayerManager>();
+        VisionSystem visionSystem = Object.FindFirstObjectByType<VisionSystem>();
 
         MinimapController controller = GetOrAdd<MinimapController>(viewGo);
         var so = new SerializedObject(controller);
@@ -70,6 +86,9 @@ public static class MinimapSceneSetup
         so.FindProperty("worldCamera").objectReferenceValue = worldCamera;
         so.FindProperty("mapContent").objectReferenceValue = mapContent;
         so.FindProperty("cameraFrame").objectReferenceValue = frame;
+        so.FindProperty("visionOverlay").objectReferenceValue = visionOverlay;
+        so.FindProperty("playerManager").objectReferenceValue = playerManager;
+        so.FindProperty("visionSystem").objectReferenceValue = visionSystem;
         so.FindProperty("mapYaw").floatValue = 45f;
         so.FindProperty("frameScreenInset").floatValue = 0f;
         so.ApplyModifiedProperties();
