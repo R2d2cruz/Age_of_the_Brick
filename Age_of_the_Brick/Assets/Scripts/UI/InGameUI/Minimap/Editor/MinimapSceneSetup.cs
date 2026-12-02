@@ -86,6 +86,7 @@ public static class MinimapSceneSetup
 
         PlayerManager playerManager = Object.FindFirstObjectByType<PlayerManager>();
         VisionSystem visionSystem = Object.FindFirstObjectByType<VisionSystem>();
+        CommandHandler commandHandler = Object.FindFirstObjectByType<CommandHandler>();
 
         MinimapController controller = GetOrAdd<MinimapController>(viewGo);
         var so = new SerializedObject(controller);
@@ -98,6 +99,7 @@ public static class MinimapSceneSetup
         so.FindProperty("dotsGraphic").objectReferenceValue = dotsGraphic;
         so.FindProperty("playerManager").objectReferenceValue = playerManager;
         so.FindProperty("visionSystem").objectReferenceValue = visionSystem;
+        so.FindProperty("commandHandler").objectReferenceValue = commandHandler;
         so.FindProperty("mapYaw").floatValue = 45f;
         so.FindProperty("frameScreenInset").floatValue = 0f;
         so.ApplyModifiedProperties();

@@ -5,8 +5,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Diamond minimap: left-click/drag pans camera; HUD-aligned viewport rectangle;
-/// paints unexplored cells black from the local player's VisionGrid.
+/// Diamond minimap: left-click/drag pans camera; right-click issues ground move orders;
+/// HUD-aligned viewport rectangle; paints unexplored cells black from the local player's VisionGrid.
 /// </summary>
 [RequireComponent(typeof(RectTransform))]
 public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandler, ICanvasRaycastFilter
@@ -20,6 +20,7 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
     [SerializeField] private PlayerManager playerManager;
     [SerializeField] private VisionSystem visionSystem;
     [SerializeField] private MinimapDotsGraphic dotsGraphic;
+    [SerializeField] private CommandHandler commandHandler;
 
     [Header("Minimap dots")]
     [SerializeField] private float unitHalfSize = 1.5f;
@@ -62,6 +63,7 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
 
     private RectTransform _root;
     private bool _warnedMissing;
+    private bool _warnedMissingCommandHandler;
     private bool _warnedMissingVision;
     private bool _hasLastFrame;
     private readonly Vector2[] _lastCorners = new Vector2[4];
@@ -143,8 +145,14 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left) return;
-        TryPan(eventData);
+        if (eventData.button == PointerEventData.InputButton.Left)
+        {
+            TryPan(eventData);
+            return;
+        }
+
+        if (eventData.button == PointerEventData.InputButton.Right)
+            TryIssueMove(eventData);
     }
 
     public void OnDrag(PointerEventData eventData)
@@ -166,6 +174,44 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
         _ghosts = new MinimapBuildingGhostStore();
         RefreshVisionOverlay();
         RefreshDots();
+    }
+
+    private void TryIssueMove(PointerEventData eventData)
+    {
+        if (!EnsureRefs()) return;
+        if (!TryGetCommandHandler(out CommandHandler handler)) return;
+
+        Camera cam = eventData.pressEventCamera;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                mapContent, eventData.position, cam, out Vector2 local))
+            return;
+        if (!MinimapProjection.IsInsideRect(local, mapContent.rect))
+            return;
+
+        Vector2 uv = MinimapProjection.Clamp01(
+            MinimapProjection.LocalToUv(local, mapContent.rect));
+        Vector3 world = MinimapProjection.UvToWorld(
+            mapBounds.MinX, mapBounds.SizeX, mapBounds.MinZ, mapBounds.SizeZ, uv, 0f);
+        handler.IssueMoveToWorld(world);
+    }
+
+    private bool TryGetCommandHandler(out CommandHandler handler)
+    {
+        handler = commandHandler;
+        if (handler == null)
+            handler = FindFirstObjectByType<CommandHandler>();
+        if (handler == null)
+        {
+            if (!_warnedMissingCommandHandler)
+            {
+                Debug.LogWarning("MinimapController: CommandHandler missing; minimap RMB move idle.", this);
+                _warnedMissingCommandHandler = true;
+            }
+            return false;
+        }
+
+        commandHandler = handler;
+        return true;
     }
 
     private void TryPan(PointerEventData eventData)
