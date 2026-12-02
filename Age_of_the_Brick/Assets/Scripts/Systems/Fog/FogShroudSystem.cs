@@ -17,6 +17,7 @@ public class FogShroudSystem : MonoBehaviour
     bool _warnedMissingVision;
     bool _loggedBoundsError;
     static readonly int VisionTexId = Shader.PropertyToID("_VisionTex");
+    static readonly int MapMinSizeId = Shader.PropertyToID("_MapMinSize");
 
     void Awake()
     {
@@ -137,6 +138,13 @@ public class FogShroudSystem : MonoBehaviour
             _block = new MaterialPropertyBlock();
         shroudRenderer.GetPropertyBlock(_block);
         _block.SetTexture(VisionTexId, _visionTex);
+        // World XZ → texture UV; avoids Unity Plane mesh UV mirroring the hole to (-x, -z).
+        if (mapBounds != null && mapBounds.IsValid)
+        {
+            _block.SetVector(
+                MapMinSizeId,
+                new Vector4(mapBounds.MinX, mapBounds.MinZ, mapBounds.SizeX, mapBounds.SizeZ));
+        }
         shroudRenderer.SetPropertyBlock(_block);
     }
 

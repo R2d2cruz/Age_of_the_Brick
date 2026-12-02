@@ -29,21 +29,26 @@ Shader "AgeOfTheBrick/FogShroud"
             float4 _UnexploredColor;
             float _UseUnexploredTex;
             float _ExploredDarken;
+            // xy = MapBounds minX/minZ, zw = sizeX/sizeZ — world-space UV (ignores Plane mesh UV flip)
+            float4 _MapMinSize;
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 mapUV : TEXCOORD0; };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
-                o.uv = v.uv;
+                float3 worldPos = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(worldPos);
+                float2 size = max(_MapMinSize.zw, float2(1e-4, 1e-4));
+                o.mapUV = (worldPos.xz - _MapMinSize.xy) / size;
                 return o;
             }
 
             half4 frag(Varyings i) : SV_Target
             {
-                float2 rg = SAMPLE_TEXTURE2D(_VisionTex, sampler_VisionTex, i.uv).rg;
+                float2 mapUV = i.mapUV;
+                float2 rg = SAMPLE_TEXTURE2D(_VisionTex, sampler_VisionTex, mapUV).rg;
                 float explored = rg.r;
                 float visible = rg.g;
 
@@ -52,7 +57,7 @@ Shader "AgeOfTheBrick/FogShroud"
 
                 float3 unexploredRgb = _UnexploredColor.rgb;
                 if (_UseUnexploredTex > 0.5)
-                    unexploredRgb = SAMPLE_TEXTURE2D(_UnexploredTex, sampler_UnexploredTex, i.uv).rgb;
+                    unexploredRgb = SAMPLE_TEXTURE2D(_UnexploredTex, sampler_UnexploredTex, mapUV).rgb;
 
                 // Layer unexplored over explored dim (standard over compositing)
                 float exploredA = aExploredDim * (1.0 - aUnexplored);
