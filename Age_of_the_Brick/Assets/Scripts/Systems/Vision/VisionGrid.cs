@@ -55,6 +55,16 @@ public class VisionGrid
 
     int Index(int x, int z) => z * _width + x;
 
+    /// <summary>
+    /// Cell-space state query. Out-of-bounds returns Unexplored.
+    /// </summary>
+    public VisionCellState GetState(int x, int z)
+    {
+        if (x < 0 || z < 0 || x >= _width || z >= _height)
+            return VisionCellState.Unexplored;
+        return _cells[Index(x, z)];
+    }
+
     public VisionCellState GetState(Vector3 worldPos)
     {
         if (!TryWorldToCell(worldPos, out int x, out int z))
