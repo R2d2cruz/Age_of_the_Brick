@@ -65,6 +65,16 @@ public class HealthBarsManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Fog visibility for a unit health bar: false suppresses and hides; true clears suppression without forcing show.
+    /// </summary>
+    public void SetUnitBarVisible(Unit unit, bool visible)
+    {
+        if (unit == null) return;
+        if (bars.TryGetValue(unit, out HealthBar bar) && bar != null)
+            bar.SetFogSuppressed(!visible);
+    }
+
     // Opcional: ocultar barras de unidades fuera de cámara
     public void UpdateVisibility(Camera cam, List<Unit> visibleUnits)
     {

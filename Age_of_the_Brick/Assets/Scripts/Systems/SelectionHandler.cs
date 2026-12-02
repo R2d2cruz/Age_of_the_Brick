@@ -261,6 +261,34 @@ public class SelectionHandler : MonoBehaviour
         }
     }
 
+    static bool IsHiddenByFog(Selectable selectable)
+    {
+        if (selectable == null) return true;
+        FogVisibility fog = selectable.GetComponent<FogVisibility>();
+        return fog != null && !fog.IsRevealedToLocal;
+    }
+
+    /// <summary>
+    /// Removes fog-hidden entities from the current selection and notifies listeners if needed.
+    /// </summary>
+    public void PruneFogHiddenSelection()
+    {
+        bool changed = false;
+        for (int i = SelectedObjects.Count - 1; i >= 0; i--)
+        {
+            Selectable s = SelectedObjects[i];
+            if (s == null || IsHiddenByFog(s))
+            {
+                if (s != null)
+                    s.Deselect();
+                SelectedObjects.RemoveAt(i);
+                changed = true;
+            }
+        }
+        if (changed)
+            NotifySelectionChanged();
+    }
+
     /// <summary>
     /// Processes a single-click selection.
     /// Attempts to select the closest selectable object
@@ -279,7 +307,7 @@ public class SelectionHandler : MonoBehaviour
         if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, selectableMask.value, QueryTriggerInteraction.Collide))
         {
             Selectable selectable = hit.collider.GetComponentInParent<Selectable>();
-            if (selectable != null)
+            if (selectable != null && !IsHiddenByFog(selectable))
             {
                 ClearSelection();
                 AddToSelection(selectable);
@@ -296,7 +324,7 @@ public class SelectionHandler : MonoBehaviour
         {
             var selectable = h.collider.GetComponentInParent<Selectable>();
 
-            if (selectable != null && h.distance < closestDist)
+            if (selectable != null && !IsHiddenByFog(selectable) && h.distance < closestDist)
             {
                 closestDist = h.distance;
                 closestSelectable = selectable;
@@ -333,6 +361,7 @@ public class SelectionHandler : MonoBehaviour
 
         foreach (var unit in units)
         {
+            if (IsHiddenByFog(unit)) continue;
             AddToSelection(unit);
         }
 
@@ -388,6 +417,9 @@ public class SelectionHandler : MonoBehaviour
     /// </param>
     private void AddToSelection(Selectable selectable)
     {
+        if (selectable == null || IsHiddenByFog(selectable))
+            return;
+
         if (!SelectedObjects.Contains(selectable))
         {
             SelectedObjects.Add(selectable);
@@ -423,7 +455,7 @@ public class SelectionHandler : MonoBehaviour
         for (int i = 0; i < newSelection.Count; i++)
         {
             Selectable s = newSelection[i];
-            if (s == null || s.state != SelectableState.Alive) continue;
+            if (s == null || s.state != SelectableState.Alive || IsHiddenByFog(s)) continue;
             AddToSelection(s);
         }
 

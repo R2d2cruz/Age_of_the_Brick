@@ -32,6 +32,7 @@ public class HealthBar : MonoBehaviour
     private Camera cam;
     private float lastChangeTime;
     private bool isVisible;
+    private bool _fogSuppressed;
 
     /// <summary>
     /// Initializes the health bar with its target transform and offset.
@@ -77,8 +78,28 @@ public class HealthBar : MonoBehaviour
             SetVisibility(false);
     }
 
-    // Se cambia a public para que el Manager no rompa el estado "isVisible" si necesita ocultarlo
-    public void SetVisibility(bool visible) 
+    /// <summary>
+    /// When suppressed (fog), the bar stays hidden until suppression is cleared; show requests are ignored.
+    /// Clearing suppression does not force the bar visible.
+    /// </summary>
+    public void SetFogSuppressed(bool suppressed)
+    {
+        _fogSuppressed = suppressed;
+        if (suppressed)
+            ApplyVisibility(false);
+    }
+
+    /// <summary>
+    /// Shows or hides the bar for gameplay feedback (damage, timeout). Respects fog suppression.
+    /// </summary>
+    public void SetVisibility(bool visible)
+    {
+        if (visible && _fogSuppressed)
+            return;
+        ApplyVisibility(visible);
+    }
+
+    void ApplyVisibility(bool visible)
     {
         if (visible != isVisible)
         {
