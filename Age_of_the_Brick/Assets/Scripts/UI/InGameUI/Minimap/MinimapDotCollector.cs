@@ -19,7 +19,7 @@ public sealed class MinimapDotCollector
     /// <summary>
     /// Clears <paramref name="into"/> and fills it with the current minimap dots.
     /// </summary>
-    /// <param name="neutralColor">Reserved for neutral (unowned, non-resource) selectables; not drawn yet.</param>
+    /// <param name="neutralColor">Minimap color for selectables with <c>ownerPlayerId == 0</c>.</param>
     /// <param name="resourcesCache">Resource nodes to draw; the caller refreshes it. Refilled here when empty.</param>
     public void Collect(
         PlayerManager players,
@@ -51,7 +51,7 @@ public sealed class MinimapDotCollector
             if (p == null) continue;
 
             bool isLocal = p.playerId == local.playerId;
-            Color col = PlayerMinimapColor.FromMaterial(
+            Color playerCol = PlayerMinimapColor.FromMaterial(
                 p.playerMaterial, isLocal ? localFallback : enemyFallback);
 
             List<Unit> units = p.Registry.allUnits;
@@ -59,8 +59,10 @@ public sealed class MinimapDotCollector
             {
                 Unit unit = units[u];
                 if (unit == null) continue;
-                if (isLocal || IsRevealed(unit))
-                    TryAdd(bounds, mapContentRect, unit.transform.position, col, unitHalf, into);
+                if (!isLocal && !IsRevealed(unit))
+                    continue;
+                Color col = unit.ownerPlayerId == 0 ? neutralColor : playerCol;
+                TryAdd(bounds, mapContentRect, unit.transform.position, col, unitHalf, into);
             }
 
             List<Building> buildings = p.Registry.GetBuildings();
@@ -70,6 +72,7 @@ public sealed class MinimapDotCollector
                 if (building == null) continue;
 
                 Vector3 pos = building.transform.position;
+                Color col = building.ownerPlayerId == 0 ? neutralColor : playerCol;
                 if (isLocal)
                 {
                     TryAdd(bounds, mapContentRect, pos, col, buildingHalf, into);
@@ -100,7 +103,7 @@ public sealed class MinimapDotCollector
             TryAdd(bounds, mapContentRect, ghost.WorldPos, col, buildingHalf, into);
         }
 
-        if (resourcesCache != null)
+        if (resourcesCache != null && local.Vision != null)
         {
             if (resourcesCache.Count == 0)
                 resourcesCache.AddRange(Object.FindObjectsByType<Resource>(FindObjectsSortMode.None));
@@ -112,10 +115,14 @@ public sealed class MinimapDotCollector
                 if (res == null || !res.gameObject.activeInHierarchy || res.GetQuantity() <= 0)
                     continue;
 
+                Vector3 pos = res.transform.position;
+                if (!local.Vision.IsExplored(pos))
+                    continue;
+
                 Color rc = neutralColor;
                 if (resourceColors != null && resourceColors.TryGetValue(res.Type, out Color mapped))
                     rc = mapped;
-                TryAdd(bounds, mapContentRect, res.transform.position, rc, resourceHalf, into);
+                TryAdd(bounds, mapContentRect, pos, rc, resourceHalf, into);
             }
         }
 

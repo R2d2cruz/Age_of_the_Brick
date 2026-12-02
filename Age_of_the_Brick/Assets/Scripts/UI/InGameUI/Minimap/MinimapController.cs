@@ -25,8 +25,8 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
     [SerializeField] private float unitHalfSize = 1.5f;
     [SerializeField] private float buildingHalfSize = 3f;
     [SerializeField] private float resourceHalfSize = 1f;
-    [SerializeField] private Color localFallbackColor = new Color(0.2f, 0.5f, 1f, 1f);
-    [SerializeField] private Color enemyFallbackColor = new Color(0.9f, 0.2f, 0.2f, 1f);
+    [SerializeField] private Color localFallbackColor = new Color(0.2f, 0.45f, 1f, 1f);
+    [SerializeField] private Color enemyFallbackColor = new Color(1f, 0.2f, 0.2f, 1f);
     [SerializeField] private Color neutralColor = new Color(0.75f, 0.75f, 0.75f, 1f);
     [SerializeField] private List<ResourceColorEntry> resourceColors = new List<ResourceColorEntry>
     {
