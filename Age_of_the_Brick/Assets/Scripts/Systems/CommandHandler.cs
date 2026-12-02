@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
@@ -38,11 +39,13 @@ public class CommandHandler : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        // 👇 Nueva forma de detectar click derecho
-        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
-        {
-            HandleCommand();
-        }
+        if (Mouse.current == null || !Mouse.current.rightButton.wasPressedThisFrame)
+            return;
+
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            return;
+
+        HandleCommand();
     }
 
     /// <summary>
@@ -109,40 +112,54 @@ public class CommandHandler : MonoBehaviour
             return;
         }
 
-        // 🔹 Click on the ground → move
+        // Click on the ground → move
         if (Physics.Raycast(ray, out RaycastHit groundHit, Mathf.Infinity, groundMask))
         {
-            Vector3 destination = groundHit.point;
+            IssueMoveToWorld(groundHit.point);
+        }
+    }
 
-            if (FormationManager.Instance != null
-                && FormationManager.Instance.TryGetSharedGroup(
-                    selectionHandler.SelectedObjects, out FormationGroup sharedGroup))
-            {
-                FormationManager.Instance.IssueFormationMove(
-                    sharedGroup, destination, selectionHandler.SelectedObjects);
+    /// <summary>
+    /// Issues a ground move (and formation move when applicable) for locally owned
+    /// selected units to <paramref name="destination"/>. Used by world ground RMB
+    /// and minimap RMB. Does not raycast or run context/attack commands.
+    /// </summary>
+    public void IssueMoveToWorld(Vector3 destination)
+    {
+        if (selectionHandler == null) return;
 
-                foreach (var obj in selectionHandler.SelectedObjects)
-                {
-                    if (!obj.IsOwnedBy(activeLocalPlayerId)) continue;
+        int activeLocalPlayerId = PlayerManager.Instance != null
+            ? PlayerManager.Instance.GetLocalPlayerId()
+            : localPlayerId;
 
-                    Unit unit = obj.GetComponent<Unit>();
-                    if (unit == null) continue;
-
-                    if (!FormationManager.IsFormationEligible(unit) || !sharedGroup.Contains(unit))
-                        unit.MoveTo(destination);
-                }
-
-                return;
-            }
+        if (FormationManager.Instance != null
+            && FormationManager.Instance.TryGetSharedGroup(
+                selectionHandler.SelectedObjects, out FormationGroup sharedGroup))
+        {
+            FormationManager.Instance.IssueFormationMove(
+                sharedGroup, destination, selectionHandler.SelectedObjects);
 
             foreach (var obj in selectionHandler.SelectedObjects)
             {
-                if (obj.IsOwnedBy(activeLocalPlayerId)) // ✅ only my units
-                {
-                    Unit unit = obj.GetComponent<Unit>();
-                    if (unit != null)
-                        unit.MoveTo(destination);
-                }
+                if (!obj.IsOwnedBy(activeLocalPlayerId)) continue;
+
+                Unit unit = obj.GetComponent<Unit>();
+                if (unit == null) continue;
+
+                if (!FormationManager.IsFormationEligible(unit) || !sharedGroup.Contains(unit))
+                    unit.MoveTo(destination);
+            }
+
+            return;
+        }
+
+        foreach (var obj in selectionHandler.SelectedObjects)
+        {
+            if (obj.IsOwnedBy(activeLocalPlayerId))
+            {
+                Unit unit = obj.GetComponent<Unit>();
+                if (unit != null)
+                    unit.MoveTo(destination);
             }
         }
     }
