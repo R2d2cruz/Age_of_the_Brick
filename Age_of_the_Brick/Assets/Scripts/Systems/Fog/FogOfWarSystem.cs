@@ -9,7 +9,6 @@ public class FogOfWarSystem : MonoBehaviour
     [SerializeField] private VisionSystem visionSystem;
 
     bool _warnedMissingVision;
-    int _subscribedLocalId = int.MinValue;
 
     void Awake()
     {
@@ -38,9 +37,17 @@ public class FogOfWarSystem : MonoBehaviour
             playerManager.OnLocalPlayerChanged -= HandleLocalPlayerChanged;
     }
 
+    void Start()
+    {
+        if (playerManager == null)
+            playerManager = PlayerManager.Instance;
+        if (visionSystem == null)
+            visionSystem = FindFirstObjectByType<VisionSystem>();
+        RefreshFog();
+    }
+
     void HandleLocalPlayerChanged(Player _)
     {
-        // Force full re-evaluation next vision tick; clear fail-open warn if vision appears.
         _warnedMissingVision = false;
         RefreshFog();
     }
@@ -75,11 +82,11 @@ public class FogOfWarSystem : MonoBehaviour
         _warnedMissingVision = false;
         int localId = local.playerId;
 
-        foreach (Player other in playerManager.GetAllPlayers())
+        foreach (Player player in playerManager.GetAllPlayers())
         {
-            if (other == null || other.playerId == localId)
+            if (player == null)
                 continue;
-            UnitRegistry registry = other.Registry;
+            UnitRegistry registry = player.Registry;
             if (registry == null)
                 continue;
 
@@ -89,7 +96,7 @@ public class FogOfWarSystem : MonoBehaviour
                 Unit u = units[i];
                 if (u == null || u.state != SelectableState.Alive)
                     continue;
-                ApplyEnemy(u, localId, vision);
+                ApplyFogToSelectable(u, localId, vision);
             }
 
             var buildings = registry.allBuildings;
@@ -98,7 +105,7 @@ public class FogOfWarSystem : MonoBehaviour
                 Building b = buildings[i];
                 if (b == null || b.state != SelectableState.Alive)
                     continue;
-                ApplyEnemy(b, localId, vision);
+                ApplyFogToSelectable(b, localId, vision);
             }
         }
 
@@ -106,16 +113,21 @@ public class FogOfWarSystem : MonoBehaviour
             SelectionHandler.Instance.PruneFogHiddenSelection();
     }
 
-    static void ApplyEnemy(Selectable selectable, int localId, VisionGrid vision)
+    static void ApplyFogToSelectable(Selectable selectable, int localId, VisionGrid vision)
     {
-        if (!selectable.IsEnemyTo(localId))
+        if (selectable.IsEnemyTo(localId))
+        {
+            FogVisibility fog = selectable.GetComponent<FogVisibility>();
+            if (fog == null)
+                fog = selectable.gameObject.AddComponent<FogVisibility>();
+
+            bool revealed = vision.IsVisible(selectable.transform.position);
+            fog.SetRevealedToLocal(revealed);
             return;
+        }
 
-        FogVisibility fog = selectable.GetComponent<FogVisibility>();
-        if (fog == null)
-            fog = selectable.gameObject.AddComponent<FogVisibility>();
-
-        bool revealed = vision.IsVisible(selectable.transform.position);
-        fog.SetRevealedToLocal(revealed);
+        FogVisibility existing = selectable.GetComponent<FogVisibility>();
+        if (existing != null)
+            existing.SetRevealedToLocal(true);
     }
 }

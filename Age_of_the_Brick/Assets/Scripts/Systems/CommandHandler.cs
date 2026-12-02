@@ -59,15 +59,24 @@ public class CommandHandler : MonoBehaviour
         Vector2 mousePos = Mouse.current.position.ReadValue();
         Ray ray = mainCamera.ScreenPointToRay(mousePos);
 
-        // Click on a selectable object (enemy, resource, building, etc.)
-        if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, targetMask))
+        RaycastHit[] targetHits = Physics.RaycastAll(ray, Mathf.Infinity, targetMask, QueryTriggerInteraction.Collide);
+        float closestTargetDist = Mathf.Infinity;
+        Selectable target = null;
+        foreach (var hit in targetHits)
         {
-            Selectable target = hit.collider.GetComponentInParent<Selectable>();
-            if (IsHiddenByFog(target))
-                target = null;
-            if (target != null)
+            Selectable candidate = hit.collider.GetComponentInParent<Selectable>();
+            if (candidate == null || IsHiddenByFog(candidate))
+                continue;
+            if (hit.distance < closestTargetDist)
             {
-                bool hostile = target.IsEnemyTo(activeLocalPlayerId);
+                closestTargetDist = hit.distance;
+                target = candidate;
+            }
+        }
+
+        if (target != null)
+        {
+            bool hostile = target.IsEnemyTo(activeLocalPlayerId);
                 if (hostile
                     && FormationManager.Instance != null
                     && FormationManager.Instance.TryGetSharedGroup(
@@ -97,8 +106,7 @@ public class CommandHandler : MonoBehaviour
                             unit.ExecuteContextCommand(target);
                     }
                 }
-                return;
-            }
+            return;
         }
 
         // 🔹 Click on the ground → move

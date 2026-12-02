@@ -66,13 +66,13 @@ public class HealthBarsManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Shows or hides the health bar for a registered unit (fog / presentation).
+    /// Fog visibility for a unit health bar: false suppresses and hides; true clears suppression without forcing show.
     /// </summary>
     public void SetUnitBarVisible(Unit unit, bool visible)
     {
         if (unit == null) return;
         if (bars.TryGetValue(unit, out HealthBar bar) && bar != null)
-            bar.SetVisibility(visible);
+            bar.SetFogSuppressed(!visible);
     }
 
     // Opcional: ocultar barras de unidades fuera de cámara

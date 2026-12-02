@@ -15,7 +15,6 @@ public class FogVisibility : MonoBehaviour
     Selectable _selectable;
     Unit _unit;
     GameObject _selectionCircle;
-    bool _selectionCircleWasActive;
 
     /// <summary>True when this entity should be shown/selectable for the local player.</summary>
     public bool IsRevealedToLocal => _revealedToLocal;
@@ -23,6 +22,12 @@ public class FogVisibility : MonoBehaviour
     void Awake()
     {
         CacheTargets();
+        if (PlayerManager.Instance != null && _selectable != null)
+        {
+            int localId = PlayerManager.Instance.GetLocalPlayerId();
+            if (_selectable.IsEnemyTo(localId))
+                SetRevealedToLocal(false);
+        }
     }
 
     void CacheTargets()
@@ -84,10 +89,7 @@ public class FogVisibility : MonoBehaviour
                 _selectionCircle.SetActive(show);
             }
             else
-            {
-                _selectionCircleWasActive = _selectionCircle.activeSelf;
                 _selectionCircle.SetActive(false);
-            }
         }
 
         if (_unit != null && HealthBarsManager.Instance != null)
