@@ -12,6 +12,8 @@ public class MinimapCameraFrameGraphic : MaskableGraphic
     private readonly Vector2[] _corners = new Vector2[4];
     private bool _hasCorners;
 
+    private const float CornerEpsilonSqr = 1e-8f;
+
     protected override void Awake()
     {
         base.Awake();
@@ -23,6 +25,13 @@ public class MinimapCameraFrameGraphic : MaskableGraphic
     /// </summary>
     public void SetCorners(Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br)
     {
+        if (_hasCorners
+            && (bl - _corners[0]).sqrMagnitude < CornerEpsilonSqr
+            && (tl - _corners[1]).sqrMagnitude < CornerEpsilonSqr
+            && (tr - _corners[2]).sqrMagnitude < CornerEpsilonSqr
+            && (br - _corners[3]).sqrMagnitude < CornerEpsilonSqr)
+            return;
+
         _corners[0] = bl;
         _corners[1] = tl;
         _corners[2] = tr;

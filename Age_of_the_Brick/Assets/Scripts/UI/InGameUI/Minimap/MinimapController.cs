@@ -20,6 +20,8 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
     private bool _warnedMissing;
     private bool _hasLastFrame;
     private readonly Vector2[] _lastCorners = new Vector2[4];
+    private readonly Vector2[] _screenCorners = new Vector2[4];
+    private readonly Vector2[] _frameLocals = new Vector2[4];
 
     private void Awake()
     {
@@ -88,19 +90,15 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
 
         float insetX = frameScreenInset * Screen.width;
         float insetY = frameScreenInset * Screen.height;
-        Vector2[] screenCorners =
-        {
-            new Vector2(insetX, insetY),
-            new Vector2(insetX, Screen.height - insetY),
-            new Vector2(Screen.width - insetX, Screen.height - insetY),
-            new Vector2(Screen.width - insetX, insetY)
-        };
+        _screenCorners[0] = new Vector2(insetX, insetY);
+        _screenCorners[1] = new Vector2(insetX, Screen.height - insetY);
+        _screenCorners[2] = new Vector2(Screen.width - insetX, Screen.height - insetY);
+        _screenCorners[3] = new Vector2(Screen.width - insetX, insetY);
 
         var ground = new Plane(Vector3.up, Vector3.zero);
-        Vector2[] locals = new Vector2[4];
         for (int i = 0; i < 4; i++)
         {
-            Ray ray = worldCamera.ScreenPointToRay(screenCorners[i]);
+            Ray ray = worldCamera.ScreenPointToRay(_screenCorners[i]);
             if (!ground.Raycast(ray, out float enter))
             {
                 if (_hasLastFrame)
@@ -111,15 +109,15 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
             Vector3 hit = ray.GetPoint(enter);
             Vector2 uv = MinimapProjection.WorldToUv(
                 mapBounds.MinX, mapBounds.SizeX, mapBounds.MinZ, mapBounds.SizeZ, hit);
-            locals[i] = MinimapProjection.UvToLocal(uv, mapContent.rect);
+            _frameLocals[i] = MinimapProjection.UvToLocal(uv, mapContent.rect);
         }
 
-        _lastCorners[0] = locals[0];
-        _lastCorners[1] = locals[1];
-        _lastCorners[2] = locals[2];
-        _lastCorners[3] = locals[3];
+        _lastCorners[0] = _frameLocals[0];
+        _lastCorners[1] = _frameLocals[1];
+        _lastCorners[2] = _frameLocals[2];
+        _lastCorners[3] = _frameLocals[3];
         _hasLastFrame = true;
-        cameraFrame.SetCorners(locals[0], locals[1], locals[2], locals[3]);
+        cameraFrame.SetCorners(_frameLocals[0], _frameLocals[1], _frameLocals[2], _frameLocals[3]);
     }
 
     private void ApplyMapContentLayout()
