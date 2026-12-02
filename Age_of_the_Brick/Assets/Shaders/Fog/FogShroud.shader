@@ -54,9 +54,12 @@ Shader "AgeOfTheBrick/FogShroud"
                 if (_UseUnexploredTex > 0.5)
                     unexploredRgb = SAMPLE_TEXTURE2D(_UnexploredTex, sampler_UnexploredTex, i.uv).rgb;
 
-                // Prefer opaque unexplored; else darken explored
-                float alpha = max(aUnexplored, aExploredDim);
-                float3 rgb = (aUnexplored >= aExploredDim) ? unexploredRgb : float3(0,0,0);
+                // Layer unexplored over explored dim (standard over compositing)
+                float exploredA = aExploredDim * (1.0 - aUnexplored);
+                float alpha = saturate(aUnexplored + exploredA);
+                float3 rgb = unexploredRgb * aUnexplored + float3(0, 0, 0) * exploredA;
+                if (alpha > 1e-4)
+                    rgb /= alpha;
                 return half4(rgb, alpha);
             }
             ENDHLSL
