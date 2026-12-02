@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// HUD-aligned viewport rectangle; paints unexplored cells black from the local player's VisionGrid.
 /// </summary>
 [RequireComponent(typeof(RectTransform))]
-public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandler, ICanvasRaycastFilter
+public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandler
 {
     [SerializeField] private MapBounds mapBounds;
     [SerializeField] private PlayerCameraController cameraController;
@@ -132,15 +132,6 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
     {
         if (!EnsureRefs()) return;
         UpdateCameraFrame();
-    }
-
-    public bool IsRaycastLocationValid(Vector2 sp, Camera eventCamera)
-    {
-        if (mapContent == null) return false;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                mapContent, sp, eventCamera, out Vector2 local))
-            return false;
-        return MinimapProjection.IsInsideRect(local, mapContent.rect);
     }
 
     public void OnPointerDown(PointerEventData eventData)
