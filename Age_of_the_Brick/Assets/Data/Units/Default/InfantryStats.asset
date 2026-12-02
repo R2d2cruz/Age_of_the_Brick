@@ -24,112 +24,52 @@ MonoBehaviour:
       Value: 30
   trainingTime: 15
   statsPerEra:
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 40
-    lightDefense: 0
-    heavyDefense: 0
-    visionRange: 24
-    moveSpeed: 2.8
-    range: 10
-    attackSpeed: 1.2
-    lightAttack: 6
-    heavyAttack: 0
-    buildingMultiplier: 1
-    projectileTrackTime: 0.35
-    projectileSpeed: 18
-    healSpeed: 0
-    buildSpeed: 0
-    buildHealth: 0
-    gatherSpeed: 0
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 45
-    lightDefense: 0
-    heavyDefense: 0
-    visionRange: 24
-    moveSpeed: 2.8
-    range: 11
-    attackSpeed: 1.25
-    lightAttack: 7
-    heavyAttack: 0
-    buildingMultiplier: 1
-    projectileTrackTime: 0.35
-    projectileSpeed: 19
-    healSpeed: 0
-    buildSpeed: 0
-    buildHealth: 0
-    gatherSpeed: 0
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 50
-    lightDefense: 1
-    heavyDefense: 0
-    visionRange: 26
-    moveSpeed: 2.9
-    range: 12
-    attackSpeed: 1.3
-    lightAttack: 8
-    heavyAttack: 0
-    buildingMultiplier: 1
-    projectileTrackTime: 0.4
-    projectileSpeed: 20
-    healSpeed: 0
-    buildSpeed: 0
-    buildHealth: 0
-    gatherSpeed: 0
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 55
-    lightDefense: 1
-    heavyDefense: 0
-    visionRange: 26
-    moveSpeed: 2.9
-    range: 13
-    attackSpeed: 1.35
-    lightAttack: 9
-    heavyAttack: 0
-    buildingMultiplier: 1
-    projectileTrackTime: 0.4
-    projectileSpeed: 21
-    healSpeed: 0
-    buildSpeed: 0
-    buildHealth: 0
-    gatherSpeed: 0
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 60
-    lightDefense: 1
-    heavyDefense: 1
-    visionRange: 28
-    moveSpeed: 3
-    range: 14
-    attackSpeed: 1.4
-    lightAttack: 10
-    heavyAttack: 0
-    buildingMultiplier: 1
-    projectileTrackTime: 0.45
-    projectileSpeed: 22
-    healSpeed: 0
-    buildSpeed: 0
-    buildHealth: 0
-    gatherSpeed: 0
-  - image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
-    health: 65
-    lightDefense: 2
-    heavyDefense: 1
-    visionRange: 28
-    moveSpeed: 3
-    range: 15
-    attackSpeed: 1.45
-    lightAttack: 11
-    heavyAttack: 0
-    buildingMultiplier: 1
-    projectileTrackTime: 0.45
-    projectileSpeed: 23
-    healSpeed: 0
-    buildSpeed: 0
-    buildHealth: 0
-    gatherSpeed: 0
+    entries:
+    - Key: 1
+      Value:
+        image: {fileID: 874265379, guid: 2dd856dc6ba562e469a763ae3b64ec7a, type: 3}
+        health: 45
+        lightDefense: 2
+        heavyDefense: 1
+        visionRange: 28
+        moveSpeed: 10.4
+        range: 1
+        attackSpeed: 2.2
+        lightAttack: 1
+        heavyAttack: 4
+        buildingMultiplier: 1
+        projectileTrackTime: 0
+        projectileSpeed: 0
+        healSpeed: 0
+        buildSpeed: 0
+        buildHealth: 0
+        gatherSpeed: 0
+    - Key: 2
+      Value:
+        image: {fileID: 874265379, guid: 2dd856dc6ba562e469a763ae3b64ec7a, type: 3}
+        health: 52
+        lightDefense: 2
+        heavyDefense: 2
+        visionRange: 28
+        moveSpeed: 10.4
+        range: 1
+        attackSpeed: 2.2
+        lightAttack: 2
+        heavyAttack: 5
+        buildingMultiplier: 1
+        projectileTrackTime: 0
+        projectileSpeed: 0
+        healSpeed: 0
+        buildSpeed: 0
+        buildHealth: 0
+        gatherSpeed: 0
   hasVisualEvolution: 1
   prefabsPerEra:
-  - {fileID: 2689554593522093846, guid: 461edcb840d995f4195b115ffe60158f, type: 3}
-  - {fileID: 1098597081483217795, guid: ed808d4a66fa64b4689c1e4848524c97, type: 3}
+    entries:
+    - Key: 1
+      Value: {fileID: 2689554593522093846, guid: 461edcb840d995f4195b115ffe60158f, type: 3}
+    - Key: 2
+      Value: {fileID: 1098597081483217795, guid: ed808d4a66fa64b4689c1e4848524c97, type: 3}
   unlockMode: 0
   requiredEra: 0
   requiredTech: {fileID: 0}

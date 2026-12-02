@@ -25,23 +25,23 @@ MonoBehaviour:
     entries:
     - Key: 1
       Value:
-        image: {fileID: 0}
-        health: 0
+        image: {fileID: 21300000, guid: 471a9554be5c41f4788211591d00fcf2, type: 3}
+        health: 35
         lightDefense: 0
         heavyDefense: 0
-        visionRange: 0
-        moveSpeed: 0
-        range: 0
-        attackSpeed: 0
+        visionRange: 28
+        moveSpeed: 10.4
+        range: 1
+        attackSpeed: 3
         lightAttack: 0
         heavyAttack: 0
-        buildingMultiplier: 0
+        buildingMultiplier: 2
         projectileTrackTime: 0
         projectileSpeed: 0
         healSpeed: 0
-        buildSpeed: 0
-        buildHealth: 0
-        gatherSpeed: 0
+        buildSpeed: 20
+        buildHealth: 1
+        gatherSpeed: 1
     - Key: 2
       Value:
         image: {fileID: 0}
@@ -60,7 +60,7 @@ MonoBehaviour:
         healSpeed: 0
         buildSpeed: 0
         buildHealth: 0
-        gatherSpeed: 0
+        gatherSpeed: 1
     - Key: 3
       Value:
         image: {fileID: 0}
@@ -82,7 +82,9 @@ MonoBehaviour:
         gatherSpeed: 0
   hasVisualEvolution: 0
   prefabsPerEra:
-    entries: []
+    entries:
+    - Key: 1
+      Value: {fileID: 614954035464766975, guid: 3fe21defe7ad9e64b892d988aee8e275, type: 3}
   unlockMode: 2
   requiredEra: 0
   requiredTech: {fileID: 11400000, guid: e3f4a5b6c7d809182736455463728401, type: 2}
