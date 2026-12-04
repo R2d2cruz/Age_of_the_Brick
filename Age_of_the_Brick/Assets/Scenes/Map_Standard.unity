@@ -1825,6 +1825,7 @@ GameObject:
   - component: {fileID: 529751894}
   - component: {fileID: 529751896}
   - component: {fileID: 529751897}
+  - component: {fileID: 529751898}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1982,6 +1983,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   doubleTapSeconds: 0.35
   cameraController: {fileID: 684456156}
+--- !u!114 &529751898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 529751888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5f9a2b03c7e5f8a9b1d4e6f7a2b3c4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerManager: {fileID: 529751892}
+  aiDirectorsRoot: {fileID: 529751889}
 --- !u!1 &540661124
 GameObject:
   m_ObjectHideFlags: 0
