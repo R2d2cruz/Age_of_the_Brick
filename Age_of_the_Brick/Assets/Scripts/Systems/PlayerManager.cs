@@ -32,25 +32,60 @@ public class PlayerManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
         DontDestroyOnLoad(gameObject);
-
-        CreatePlayers(3); // Create 3 players (IDs: 0, 1, 2)
     }
 
     private void Start()
     {
-        // Assign the initial local player and notify the UI and systems
-        SetLocalPlayer(localPlayerId);
+        if (GetPlayer(localPlayerId) != null)
+            SetLocalPlayer(localPlayerId);
     }
 
+    /// <summary>
+    /// Creates match players with ids 1…count. Does not create neutral id 0.
+    /// </summary>
     public void CreatePlayers(int count)
     {
         players.Clear();
-        for (int i = 0; i < count; i++)
+        for (int id = 1; id <= count; id++)
         {
-            Material playerMat = (defaultMaterials != null && defaultMaterials.Length > i) ? defaultMaterials[i] : null;
-            players.Add(i, new Player(
-                i,
-                $"Player{i + 1}",
+            int matIndex = id - 1;
+            Material playerMat = (defaultMaterials != null && defaultMaterials.Length > matIndex)
+                ? defaultMaterials[matIndex]
+                : null;
+            players.Add(id, new Player(
+                id,
+                $"Player{id}",
+                Player.StartingEra,
+                playerMat,
+                startingPopulationCapacity,
+                populationHardCap));
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds match players from lobby/bootstrap config (ids 1…N). Neutral 0 is not created.
+    /// </summary>
+    public void ApplyMatchConfig(MatchConfig config)
+    {
+        if (config == null || config.slots == null)
+        {
+            CreatePlayers(3);
+            return;
+        }
+
+        players.Clear();
+        for (int i = 0; i < config.slots.Count; i++)
+        {
+            PlayerSlotConfig slot = config.slots[i];
+            if (slot == null || slot.playerId <= 0) continue;
+
+            Material playerMat = null;
+            if (defaultMaterials != null && slot.colorIndex >= 0 && slot.colorIndex < defaultMaterials.Length)
+                playerMat = defaultMaterials[slot.colorIndex];
+
+            players.Add(slot.playerId, new Player(
+                slot.playerId,
+                $"Player{slot.playerId}",
                 Player.StartingEra,
                 playerMat,
                 startingPopulationCapacity,
