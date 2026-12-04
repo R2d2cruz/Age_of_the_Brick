@@ -4,6 +4,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
+/// <summary>
+/// Match lobby: player-count dropdown, map dropdown, dynamic slot rows, Start/Back.
+/// Matches the MainMenu scene skeleton (PlayerNumber, MapSize, PlayersContainers, Jugar).
+/// </summary>
 public class LobbyPanelController : MonoBehaviour
 {
     [SerializeField] private MenuNavigator navigator;
@@ -11,9 +15,7 @@ public class LobbyPanelController : MonoBehaviour
     [SerializeField] private Transform slotListRoot;
     [SerializeField] private LobbySlotRowView slotRowPrefab;
     [SerializeField] private TMP_Dropdown mapDropdown;
-    [SerializeField] private Button plusPlayersButton;
-    [SerializeField] private Button minusPlayersButton;
-    [SerializeField] private TextMeshProUGUI playerCountLabel;
+    [SerializeField] private TMP_Dropdown playerCountDropdown;
     [SerializeField] private TextMeshProUGUI validationLabel;
     [SerializeField] private Button startButton;
     [SerializeField] private Button backButton;
@@ -27,62 +29,19 @@ public class LobbyPanelController : MonoBehaviour
     int _playerCount = 3;
     MapPresetId _preset = MapPresetId.Standard;
 
-    /// <summary>Assigns lobby UI references built at runtime or by Editor setup.</summary>
-    public void Wire(
-        MenuNavigator menuNavigator,
-        MapPresetCatalogSO mapCatalog,
-        Transform slotsRoot,
-        LobbySlotRowView rowPrefab,
-        TMP_Dropdown dropdown,
-        Button plusButton,
-        Button minusButton,
-        TextMeshProUGUI countLabel,
-        TextMeshProUGUI validation,
-        Button start,
-        Button back)
-    {
-        navigator = menuNavigator;
-        catalog = mapCatalog;
-        slotListRoot = slotsRoot;
-        slotRowPrefab = rowPrefab;
-        mapDropdown = dropdown;
-        plusPlayersButton = plusButton;
-        minusPlayersButton = minusButton;
-        playerCountLabel = countLabel;
-        validationLabel = validation;
-        startButton = start;
-        backButton = back;
-    }
-
     void OnEnable()
     {
         if (slotListRoot == null || slotRowPrefab == null)
             return;
+        EnsurePlayerCountOptions();
         RebuildRows();
         WireUi();
         PopulateMapDropdown();
         ClearValidation();
     }
 
-    /// <summary>Refresh lobby after runtime Wire when the panel is already active.</summary>
-    public void RefreshAfterWire()
-    {
-        if (!isActiveAndEnabled) return;
-        OnEnable();
-    }
-
     void WireUi()
     {
-        if (plusPlayersButton != null)
-        {
-            plusPlayersButton.onClick.RemoveAllListeners();
-            plusPlayersButton.onClick.AddListener(() => SetPlayerCount(_playerCount + 1));
-        }
-        if (minusPlayersButton != null)
-        {
-            minusPlayersButton.onClick.RemoveAllListeners();
-            minusPlayersButton.onClick.AddListener(() => SetPlayerCount(_playerCount - 1));
-        }
         if (startButton != null)
         {
             startButton.onClick.RemoveAllListeners();
@@ -91,38 +50,69 @@ public class LobbyPanelController : MonoBehaviour
         if (backButton != null)
         {
             backButton.onClick.RemoveAllListeners();
-            backButton.onClick.AddListener(() => navigator.Show("Principal"));
+            backButton.onClick.AddListener(() =>
+            {
+                if (navigator != null) navigator.Show("Principal");
+            });
         }
         if (mapDropdown != null)
         {
             mapDropdown.onValueChanged.RemoveAllListeners();
             mapDropdown.onValueChanged.AddListener(OnMapChanged);
         }
+        if (playerCountDropdown != null)
+        {
+            playerCountDropdown.onValueChanged.RemoveAllListeners();
+            playerCountDropdown.onValueChanged.AddListener(OnPlayerCountChanged);
+        }
     }
 
-    void SetPlayerCount(int count)
+    void EnsurePlayerCountOptions()
     {
-        _playerCount = Mathf.Clamp(count, 2, 8);
+        if (playerCountDropdown == null) return;
+        playerCountDropdown.ClearOptions();
+        var options = new List<string>();
+        for (int n = 2; n <= 8; n++)
+            options.Add(n.ToString());
+        playerCountDropdown.AddOptions(options);
+        int index = Mathf.Clamp(_playerCount - 2, 0, 6);
+        playerCountDropdown.SetValueWithoutNotify(index);
+        playerCountDropdown.RefreshShownValue();
+    }
+
+    void OnPlayerCountChanged(int dropdownIndex)
+    {
+        _playerCount = Mathf.Clamp(dropdownIndex + 2, 2, 8);
         RebuildRows();
+        ClearValidation();
     }
 
     void RebuildRows()
     {
         for (int i = slotListRoot.childCount - 1; i >= 0; i--)
-            Destroy(slotListRoot.GetChild(i).gameObject);
+        {
+            Transform child = slotListRoot.GetChild(i);
+            // Keep the inactive template row if it lives under the list root.
+            if (slotRowPrefab != null && child.gameObject == slotRowPrefab.gameObject)
+                continue;
+            Destroy(child.gameObject);
+        }
         _rows.Clear();
+
+        if (slotRowPrefab.gameObject.activeSelf)
+            slotRowPrefab.gameObject.SetActive(false);
 
         for (int id = 1; id <= _playerCount; id++)
         {
             LobbySlotRowView row = Instantiate(slotRowPrefab, slotListRoot);
+            row.gameObject.SetActive(true);
+            row.name = $"Player{id}";
             var controller = id == 1 ? PlayerControllerType.Human : PlayerControllerType.AI;
             int colorIndex = (id - 1) % colorPalette.Length;
             row.Bind(id, controller, colorIndex, colorPalette);
             row.OnChanged = _ => ClearValidation();
             _rows.Add(row);
         }
-        if (playerCountLabel != null)
-            playerCountLabel.text = _playerCount.ToString();
     }
 
     void PopulateMapDropdown()
@@ -136,7 +126,8 @@ public class LobbyPanelController : MonoBehaviour
             options.Add(new TMP_Dropdown.OptionData(label));
         }
         mapDropdown.AddOptions(options);
-        mapDropdown.value = 0;
+        mapDropdown.SetValueWithoutNotify(0);
+        mapDropdown.RefreshShownValue();
         _preset = catalog.Presets.Count > 0 ? catalog.Presets[0].id : MapPresetId.Standard;
     }
 
