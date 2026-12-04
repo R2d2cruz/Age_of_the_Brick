@@ -93,6 +93,8 @@ public static class MainMenuSceneWire
             FindDeep(player1, "Controller")?.GetComponent<TMP_Dropdown>()
             ?? FindDeep(player1, "ControllerType")?.GetComponent<TMP_Dropdown>();
         rowSo.ApplyModifiedPropertiesWithoutUndo();
+        // Keep template under MenuSystems so PlayersContainers only holds live 1…N cards.
+        player1.SetParent(systemsGo.transform, false);
         player1.gameObject.SetActive(false);
 
         var lobbySo = new SerializedObject(lobbyPanel);

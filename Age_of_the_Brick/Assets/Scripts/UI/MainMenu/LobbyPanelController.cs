@@ -33,7 +33,9 @@ public class LobbyPanelController : MonoBehaviour
     {
         if (slotListRoot == null || slotRowPrefab == null)
             return;
+        EnsureTemplateOutsideList();
         EnsurePlayerCountOptions();
+        SyncCountFromDropdown();
         RebuildRows();
         WireUi();
         PopulateMapDropdown();
@@ -87,21 +89,40 @@ public class LobbyPanelController : MonoBehaviour
         ClearValidation();
     }
 
+    void SyncCountFromDropdown()
+    {
+        if (playerCountDropdown == null) return;
+        _playerCount = Mathf.Clamp(playerCountDropdown.value + 2, 2, 8);
+    }
+
+    /// <summary>
+    /// Keep the row template out of PlayersContainers so LayoutGroup never shows an extra card.
+    /// </summary>
+    void EnsureTemplateOutsideList()
+    {
+        if (slotRowPrefab == null || slotListRoot == null) return;
+        Transform template = slotRowPrefab.transform;
+        if (template.parent == slotListRoot)
+            template.SetParent(transform, false);
+        slotRowPrefab.gameObject.SetActive(false);
+    }
+
     void RebuildRows()
     {
+        EnsureTemplateOutsideList();
+        SyncCountFromDropdown();
+
+        // DestroyImmediate so old cards do not linger in the layout for a frame (Destroy is deferred).
         for (int i = slotListRoot.childCount - 1; i >= 0; i--)
         {
             Transform child = slotListRoot.GetChild(i);
-            // Keep the inactive template row if it lives under the list root.
             if (slotRowPrefab != null && child.gameObject == slotRowPrefab.gameObject)
                 continue;
-            Destroy(child.gameObject);
+            DestroyImmediate(child.gameObject);
         }
         _rows.Clear();
 
-        if (slotRowPrefab.gameObject.activeSelf)
-            slotRowPrefab.gameObject.SetActive(false);
-
+        // Match slots are always playerId 1…N (never 0 — reserved neutral).
         for (int id = 1; id <= _playerCount; id++)
         {
             LobbySlotRowView row = Instantiate(slotRowPrefab, slotListRoot);
