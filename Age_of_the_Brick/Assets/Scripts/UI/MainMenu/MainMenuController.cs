@@ -4,9 +4,28 @@ public class MainMenuController : MonoBehaviour
 {
     [SerializeField] private MenuNavigator navigator;
 
-    public void OnPlayPressed() => navigator.Show("Lobby");
+    /// <summary>Runtime/editor wiring for the panel navigator.</summary>
+    public void SetNavigator(MenuNavigator value) => navigator = value;
 
-    public void OnSettingsPressed() => navigator.Show("Settings");
+    public void OnPlayPressed()
+    {
+        if (navigator == null)
+        {
+            Debug.LogError("[MainMenu] Navigator missing.");
+            return;
+        }
+        navigator.Show("Lobby");
+    }
+
+    public void OnSettingsPressed()
+    {
+        if (navigator == null)
+        {
+            Debug.LogError("[MainMenu] Navigator missing.");
+            return;
+        }
+        navigator.Show("Settings");
+    }
 
     public void OnExitPressed()
     {
@@ -17,5 +36,9 @@ public class MainMenuController : MonoBehaviour
 #endif
     }
 
-    public void OnBackToPrincipal() => navigator.Show("Principal");
+    public void OnBackToPrincipal()
+    {
+        if (navigator == null) return;
+        navigator.Show("Principal");
+    }
 }

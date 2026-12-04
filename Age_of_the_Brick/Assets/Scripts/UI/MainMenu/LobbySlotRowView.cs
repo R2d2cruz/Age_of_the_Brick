@@ -18,6 +18,21 @@ public class LobbySlotRowView : MonoBehaviour
 
     Color[] _palette;
 
+    /// <summary>Assigns row widget references for a runtime-built prefab instance.</summary>
+    public void WireWidgets(
+        TextMeshProUGUI nameLabel,
+        Button controllerButton,
+        TextMeshProUGUI controllerText,
+        Button colorBtn,
+        Image swatch)
+    {
+        label = nameLabel;
+        controllerToggle = controllerButton;
+        controllerLabel = controllerText;
+        colorButton = colorBtn;
+        colorSwatch = swatch;
+    }
+
     public void Bind(int playerId, PlayerControllerType controller, int colorIndex, Color[] palette)
     {
         PlayerId = playerId;

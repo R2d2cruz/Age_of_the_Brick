@@ -27,12 +27,48 @@ public class LobbyPanelController : MonoBehaviour
     int _playerCount = 3;
     MapPresetId _preset = MapPresetId.Standard;
 
+    /// <summary>Assigns lobby UI references built at runtime or by Editor setup.</summary>
+    public void Wire(
+        MenuNavigator menuNavigator,
+        MapPresetCatalogSO mapCatalog,
+        Transform slotsRoot,
+        LobbySlotRowView rowPrefab,
+        TMP_Dropdown dropdown,
+        Button plusButton,
+        Button minusButton,
+        TextMeshProUGUI countLabel,
+        TextMeshProUGUI validation,
+        Button start,
+        Button back)
+    {
+        navigator = menuNavigator;
+        catalog = mapCatalog;
+        slotListRoot = slotsRoot;
+        slotRowPrefab = rowPrefab;
+        mapDropdown = dropdown;
+        plusPlayersButton = plusButton;
+        minusPlayersButton = minusButton;
+        playerCountLabel = countLabel;
+        validationLabel = validation;
+        startButton = start;
+        backButton = back;
+    }
+
     void OnEnable()
     {
+        if (slotListRoot == null || slotRowPrefab == null)
+            return;
         RebuildRows();
         WireUi();
         PopulateMapDropdown();
         ClearValidation();
+    }
+
+    /// <summary>Refresh lobby after runtime Wire when the panel is already active.</summary>
+    public void RefreshAfterWire()
+    {
+        if (!isActiveAndEnabled) return;
+        OnEnable();
     }
 
     void WireUi()

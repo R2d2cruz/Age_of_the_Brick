@@ -13,6 +13,14 @@ public class MenuNavigator : MonoBehaviour
     [SerializeField] private List<PanelEntry> panels = new List<PanelEntry>();
     [SerializeField] private string initialPanelId = "Principal";
 
+    /// <summary>Replaces panel entries and shows the initial panel.</summary>
+    public void Configure(List<PanelEntry> entries, string initialId = "Principal")
+    {
+        panels = entries ?? new List<PanelEntry>();
+        initialPanelId = string.IsNullOrEmpty(initialId) ? "Principal" : initialId;
+        Show(initialPanelId);
+    }
+
     void Start() => Show(initialPanelId);
 
     public void Show(string panelId)
