@@ -20,10 +20,6 @@ public class BuildBuildingCommandSO : CommandSO
     public override bool ShouldDisplayAction(Selectable context)
     {
         if (buildingToBuild == null) return false;
-
-        if (buildingToBuild.unlockMode == ContentUnlockMode.None)
-            return true;
-
         if (context == null) return false;
         Player owner = PlayerManager.Instance?.GetPlayer(context.ownerPlayerId);
         if (owner == null) return false;

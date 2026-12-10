@@ -20,6 +20,10 @@ public class PlayerManager : MonoBehaviour
     [Header("Default Materials for Players")]
     public Material[] defaultMaterials;
 
+    [Header("Civilizations")]
+    [Tooltip("Used when CreatePlayers runs without MatchBootstrap civ assignment.")]
+    [SerializeField] private CivilizationSO defaultCivilization;
+
     private Dictionary<int, Player> players = new Dictionary<int, Player>();
 
     /// <summary>
@@ -58,7 +62,8 @@ public class PlayerManager : MonoBehaviour
                 Player.StartingEra,
                 playerMat,
                 startingPopulationCapacity,
-                populationHardCap));
+                populationHardCap,
+                defaultCivilization));
         }
     }
 
@@ -89,8 +94,24 @@ public class PlayerManager : MonoBehaviour
                 Player.StartingEra,
                 playerMat,
                 startingPopulationCapacity,
-                populationHardCap));
+                populationHardCap,
+                defaultCivilization));
         }
+    }
+
+    /// <summary>
+    /// Assigns a civilization roster to an existing match player.
+    /// </summary>
+    public void AssignCivilization(int playerId, CivilizationSO civilization)
+    {
+        Player player = GetPlayer(playerId);
+        if (player == null)
+        {
+            Debug.LogWarning($"[PlayerManager] AssignCivilization: no player with id {playerId}.");
+            return;
+        }
+
+        player.SetCivilization(civilization);
     }
 
     /// <summary>

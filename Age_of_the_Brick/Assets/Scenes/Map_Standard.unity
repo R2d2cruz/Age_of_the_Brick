@@ -1908,6 +1908,7 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 4cbd458a8a0728f469852745bf732922, type: 2}
   - {fileID: 2100000, guid: 6bbfd921b6477894583eb07adc29aea7, type: 2}
   - {fileID: 2100000, guid: e91604cf9bee2ac46b862a582e5ca126, type: 2}
+  defaultCivilization: {fileID: 11400000, guid: d1a2b3c4d5e6f708192a3b4c5d6e7f80, type: 2}
 --- !u!114 &529751893
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1997,6 +1998,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerManager: {fileID: 529751892}
   aiDirectorsRoot: {fileID: 529751889}
+  defaultCivilization: {fileID: 11400000, guid: d1a2b3c4d5e6f708192a3b4c5d6e7f80, type: 2}
+  slotCivilizations: []
 --- !u!1 &540661124
 GameObject:
   m_ObjectHideFlags: 0

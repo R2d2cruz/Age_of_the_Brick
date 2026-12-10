@@ -11,6 +11,14 @@ public class Player
 
     public Material playerMaterial; // 👈 reemplaza al Color
 
+    private CivilizationSO civilization;
+    private bool loggedMissingCivilization;
+
+    /// <summary>
+    /// Roster composition root for this player. Null keeps pre-civilization permissive unlock behavior.
+    /// </summary>
+    public CivilizationSO Civilization => civilization;
+
     private int currentEra = StartingEra;
     public int CurrentEra => currentEra;
 
@@ -89,17 +97,28 @@ public class Player
         int startingEra = StartingEra,
         Material mat = null,
         int startingPopulationCapacity = 0,
-        int populationHardCap = 200)
+        int populationHardCap = 200,
+        CivilizationSO civilization = null)
     {
         playerId = id;
         playerName = name;
         playerMaterial = mat; // 👈 guarda el material
         currentEra = startingEra < StartingEra ? StartingEra : startingEra;
+        this.civilization = civilization;
 
         this.populationUsed = 0;
         this.populationCapacity = Math.Max(0, startingPopulationCapacity);
         this.populationHardCap = Math.Max(0, populationHardCap);
         this.populationReserved = 0;
+    }
+
+    /// <summary>
+    /// Assigns or replaces this player's civilization roster.
+    /// </summary>
+    public void SetCivilization(CivilizationSO civilization)
+    {
+        this.civilization = civilization;
+        loggedMissingCivilization = false;
     }
 
     // --- Gestión de unidades ---
@@ -216,21 +235,79 @@ public class Player
     public bool IsResearchPending(TechSO tech) => tech != null && pendingTechs.Contains(tech);
 
     /// <summary>
-    /// Returns whether a unit type may be trained for this player.
+    /// Returns whether a unit type belongs to this player's civilization roster.
+    /// When no civilization is assigned, returns true (legacy permissive path).
+    /// </summary>
+    public bool IsUnitInCivilization(UnitStats stats)
+    {
+        if (stats == null) return false;
+        if (civilization == null)
+        {
+            WarnMissingCivilizationOnce();
+            return true;
+        }
+
+        return civilization.ContainsUnit(stats);
+    }
+
+    /// <summary>
+    /// Returns whether a building type belongs to this player's civilization roster.
+    /// When no civilization is assigned, returns true (legacy permissive path).
+    /// </summary>
+    public bool IsBuildingInCivilization(BuildingStats stats)
+    {
+        if (stats == null) return false;
+        if (civilization == null)
+        {
+            WarnMissingCivilizationOnce();
+            return true;
+        }
+
+        return civilization.ContainsBuilding(stats);
+    }
+
+    /// <summary>
+    /// Returns whether a tech belongs to this player's civilization roster.
+    /// When no civilization is assigned, returns true (legacy permissive path).
+    /// </summary>
+    public bool IsTechInCivilization(TechSO tech)
+    {
+        if (tech == null) return false;
+        if (civilization == null)
+        {
+            WarnMissingCivilizationOnce();
+            return true;
+        }
+
+        return civilization.ContainsTech(tech);
+    }
+
+    /// <summary>
+    /// Returns whether a unit type may be trained for this player (roster ∩ unlock gates).
     /// </summary>
     public bool IsUnitUnlocked(UnitStats stats)
     {
         if (stats == null) return false;
+        if (!IsUnitInCivilization(stats)) return false;
         return IsContentUnlocked(stats.unlockMode, stats.requiredEra, stats.requiredTech);
     }
 
     /// <summary>
-    /// Returns whether a building type may be placed for this player.
+    /// Returns whether a building type may be placed for this player (roster ∩ unlock gates).
     /// </summary>
     public bool IsBuildingUnlocked(BuildingStats stats)
     {
         if (stats == null) return false;
+        if (!IsBuildingInCivilization(stats)) return false;
         return IsContentUnlocked(stats.unlockMode, stats.requiredEra, stats.requiredTech);
+    }
+
+    private void WarnMissingCivilizationOnce()
+    {
+        if (loggedMissingCivilization) return;
+        loggedMissingCivilization = true;
+        Debug.LogWarning(
+            $"Player {playerId} ({playerName}) has no Civilization assigned; using permissive unlock fallback.");
     }
 
     private bool IsContentUnlocked(ContentUnlockMode mode, int requiredEra, TechSO requiredTech)
@@ -318,6 +395,7 @@ public class Player
     public bool TryBeginResearch(TechSO tech)
     {
         if (tech == null) return false;
+        if (!IsTechInCivilization(tech)) return false;
         if (HasResearched(tech) || IsResearchPending(tech)) return false;
         if (tech.advancesEra)
         {
