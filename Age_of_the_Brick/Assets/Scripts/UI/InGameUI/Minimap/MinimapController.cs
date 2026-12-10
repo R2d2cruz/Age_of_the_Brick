@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// HUD-aligned viewport rectangle; paints unexplored cells black from the local player's VisionGrid.
 /// </summary>
 [RequireComponent(typeof(RectTransform))]
-public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandler
+public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandler, ICanvasRaycastFilter
 {
     [SerializeField] private MapBounds mapBounds;
     [SerializeField] private PlayerCameraController cameraController;
@@ -165,6 +165,22 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
         _ghosts = new MinimapBuildingGhostStore();
         RefreshVisionOverlay();
         RefreshDots();
+    }
+
+    /// <summary>
+    /// Restricts minimap UI hits to mapContent local bounds so AABB corners
+    /// outside the diamond do not count as pointer-over-UI for world systems.
+    /// </summary>
+    public bool IsRaycastLocationValid(Vector2 sp, Camera eventCamera)
+    {
+        if (mapContent == null)
+            return false;
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                mapContent, sp, eventCamera, out Vector2 local))
+            return false;
+
+        return MinimapProjection.IsInsideRect(local, mapContent.rect);
     }
 
     private void TryIssueMove(PointerEventData eventData)

@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Handles player-issued commands such as movement, attack, and interactions
@@ -39,10 +37,18 @@ public class CommandHandler : MonoBehaviour
     /// </summary>
     private void Update()
     {
-        if (Mouse.current == null || !Mouse.current.rightButton.wasPressedThisFrame)
+        if (InputManager.Instance == null)
             return;
 
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        var gameplay = InputManager.Instance.Actions.Gameplay;
+        if (!gameplay.RightClick.WasPressedThisFrame())
+            return;
+
+        if (PointerUtil.IsOverUI())
+            return;
+
+        if (BuildingPlacementHandler.Instance != null &&
+            BuildingPlacementHandler.Instance.IsPlacing)
             return;
 
         HandleCommand();
@@ -59,7 +65,7 @@ public class CommandHandler : MonoBehaviour
             ? PlayerManager.Instance.GetLocalPlayerId()
             : localPlayerId;
 
-        Vector2 mousePos = Mouse.current.position.ReadValue();
+        Vector2 mousePos = InputManager.Instance.GetMousePosition();
         Ray ray = mainCamera.ScreenPointToRay(mousePos);
 
         RaycastHit[] targetHits = Physics.RaycastAll(ray, Mathf.Infinity, targetMask, QueryTriggerInteraction.Collide);

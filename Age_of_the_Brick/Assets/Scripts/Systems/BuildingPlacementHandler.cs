@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
@@ -178,8 +177,7 @@ public class BuildingPlacementHandler : MonoBehaviour
         // Confirm placement when the left mouse button is pressed.
         if (inputGameplay.LeftClick.WasPressedThisFrame() && isPlacementValid)
         {
-            if (EventSystem.current != null &&
-                EventSystem.current.IsPointerOverGameObject())
+            if (PointerUtil.IsOverUI())
                 return;
 
             ConfirmPlacement();

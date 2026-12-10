@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.EventSystems;
 
 /// <summary>
 /// Handles unit and building selection using mouse clicks and drag-box selection.
@@ -83,6 +82,11 @@ public class SelectionHandler : MonoBehaviour
     /// True after LeftClick callbacks are wired to <see cref="InputManager"/>.
     /// </summary>
     private bool inputSubscribed;
+
+    /// <summary>
+    /// True while a left-click selection session started on the world (not UI).
+    /// </summary>
+    private bool selectionSessionActive;
 
     private void Awake()
     {
@@ -224,8 +228,24 @@ public class SelectionHandler : MonoBehaviour
         // Ignore selection while placing a building.
         if (BuildingPlacementHandler.Instance != null &&
             BuildingPlacementHandler.Instance.IsPlacing)
+        {
+            selectionSessionActive = false;
             return;
+        }
 
+        if (PointerUtil.IsOverUI())
+        {
+            selectionSessionActive = false;
+            return;
+        }
+
+        if (InputManager.Instance == null)
+        {
+            selectionSessionActive = false;
+            return;
+        }
+
+        selectionSessionActive = true;
         startPos = InputManager.Instance.GetMousePosition();
 
         if (selectionBoxUI != null)
@@ -240,9 +260,27 @@ public class SelectionHandler : MonoBehaviour
         if (BuildingPlacementHandler.Instance != null &&
             BuildingPlacementHandler.Instance.IsPlacing)
         {
+            selectionSessionActive = false;
             if (selectionBoxUI != null)
                 selectionBoxUI.gameObject.SetActive(false);
 
+            return;
+        }
+
+        if (!selectionSessionActive)
+        {
+            if (selectionBoxUI != null)
+                selectionBoxUI.gameObject.SetActive(false);
+
+            return;
+        }
+
+        selectionSessionActive = false;
+
+        if (InputManager.Instance == null)
+        {
+            if (selectionBoxUI != null)
+                selectionBoxUI.gameObject.SetActive(false);
             return;
         }
 
@@ -299,7 +337,7 @@ public class SelectionHandler : MonoBehaviour
     /// </param>
     private void HandleSingleClick(Vector2 clickPos)
     {
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        if (PointerUtil.IsOverUI())
             return;
 
         Ray ray = mainCamera.ScreenPointToRay(clickPos);
