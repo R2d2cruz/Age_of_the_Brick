@@ -269,7 +269,7 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
         Owner = owner;
         ownerPlayerId = owner.playerId;
         SubscribeToOwner();
-        HandleEraChange(owner.CurrentEra);
+        ApplyEvolutionTier();
 
         if (currentHealth <= 0)
             currentHealth = currentStats.health;
@@ -280,76 +280,92 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
     private void SubscribeToOwner()
     {
         if (Owner == null) return;
-        Owner.OnEraChanged += HandleEraChange;
+        // Era no longer drives unit tier evolution; keep listening only to re-apply tech mods if needed.
+        Owner.OnEraChanged += HandleEraChanged;
         Owner.OnTechResearched += HandleTechResearched;
     }
 
     private void UnsubscribeFromOwner()
     {
         if (Owner == null) return;
-        Owner.OnEraChanged -= HandleEraChange;
+        Owner.OnEraChanged -= HandleEraChanged;
         Owner.OnTechResearched -= HandleTechResearched;
     }
 
-    private void HandleTechResearched(TechSO _)
+    void HandleEraChanged(int _)
     {
+        // Age-up must not change evolution tier; refresh modifiers on current tier base.
         RefreshStats();
     }
 
+    void HandleTechResearched(TechSO _)
+    {
+        ApplyEvolutionTier();
+    }
+
     /// <summary>
-    /// Era index of the visual prefab currently represented by this instance.
+    /// Evolution tier of the visual prefab currently represented by this instance.
     /// <c>-1</c> means not bound yet (scene-placed or freshly spawned).
     /// </summary>
-    private int appliedVisualEra = -1;
+    private int appliedVisualTier = -1;
 
     // ============================================================
-    // ERA CHANGE AND EVOLUTION
+    // EVOLUTION (RESEARCH-DRIVEN TIER)
     // ============================================================
+
+    int GetEffectiveEvolutionTier()
+    {
+        if (stats == null)
+            return 1;
+        return stats.GetEffectiveEvolutionTier(Owner);
+    }
 
     /// <summary>
-    /// Handles era change: updates stats or swaps the visual prefab when evolution is enabled.
+    /// Applies stats (and optional prefab swap) for the owner's effective evolution tier.
     /// </summary>
     /// <remarks>
     /// Visual evolution must not run on every <see cref="Initialize"/> call: the new
     /// instance would call <see cref="Initialize"/> again and spawn forever.
-    /// First bind only refreshes stats; prefab swap happens when the era index changes.
+    /// First bind only refreshes stats; prefab swap happens when the tier index changes.
     /// </remarks>
-    private void HandleEraChange(int newEra)
+    void ApplyEvolutionTier()
     {
         if (stats == null) return;
+
+        int tier = GetEffectiveEvolutionTier();
 
         if (!stats.hasVisualEvolution
             || stats.prefabsPerEra == null
             || stats.prefabsPerEra.Count == 0
-            || !stats.prefabsPerEra.TryGetForEra(newEra, out GameObject prefab, out int resolvedEra)
+            || !stats.prefabsPerEra.TryGetForEra(tier, out GameObject prefab, out int resolvedTier)
             || prefab == null)
         {
-            UpdateStats(newEra);
+            UpdateStats(tier);
+            if (appliedVisualTier < 0)
+                appliedVisualTier = tier;
             return;
         }
 
-        // Already showing this resolved era's model (including a prior swap target).
-        if (appliedVisualEra == resolvedEra)
+        if (appliedVisualTier == resolvedTier)
         {
-            UpdateStats(newEra);
+            UpdateStats(tier);
             return;
         }
 
-        // First Initialize on a scene-placed or producer-spawned instance: the prefab
-        // is already the correct one for the current era. Only bind the index.
-        if (appliedVisualEra < 0)
+        // First Initialize: prefab is already correct for the current tier. Only bind the index.
+        if (appliedVisualTier < 0)
         {
-            appliedVisualEra = resolvedEra;
-            UpdateStats(newEra);
+            appliedVisualTier = resolvedTier;
+            UpdateStats(tier);
             return;
         }
 
         GameObject newGO = Instantiate(prefab, transform.position, transform.rotation);
         Unit newUnit = newGO.GetComponent<Unit>();
         // Mark before Initialize so the new instance does not evolve again into itself.
-        newUnit.appliedVisualEra = resolvedEra;
+        newUnit.appliedVisualTier = resolvedTier;
         newUnit.Initialize(Owner);
-        newUnit.InheritFrom(this, newEra);
+        newUnit.InheritFrom(this, tier);
         Destroy(gameObject);
     }
 
@@ -370,14 +386,11 @@ public class Unit : Selectable, IActionProvider, ISubMenuHandler
     /// </summary>
     public void RefreshStats()
     {
-        if (Owner != null)
-            RefreshStats(Owner.CurrentEra);
-        else
-            RefreshStats(Player.StartingEra);
+        RefreshStats(GetEffectiveEvolutionTier());
     }
 
     /// <summary>
-    /// Clones the era base stats and applies matching researched tech flats then multipliers without mutating the ScriptableObject.
+    /// Clones the tier base stats and applies matching researched tech flats then multipliers without mutating the ScriptableObject.
     /// </summary>
     private void RefreshStats(int era)
     {

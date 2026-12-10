@@ -461,13 +461,14 @@ public class Player
         if (hero == null || hero.unitStats == null)
             return;
 
+        int heroTier = hero.unitStats.GetEffectiveEvolutionTier(this);
         GameObject prefab = hero.unitStats.prefabsPerEra != null
-            ? hero.unitStats.prefabsPerEra.GetForEra(CurrentEra)
+            ? hero.unitStats.prefabsPerEra.GetForEra(heroTier)
             : null;
         if (prefab == null)
         {
             Debug.Log(
-                $"[Player] Age-up hero '{hero.heroName}' has no prefab for era {CurrentEra}; choice stored only.");
+                $"[Player] Age-up hero '{hero.heroName}' has no prefab for evolution tier {heroTier}; choice stored only.");
             return;
         }
 

@@ -19,8 +19,17 @@ public class ResearchCommandSO : CommandSO
         if (!owner.IsTechInCivilization(techToResearch)) return false;
         if (owner.HasResearched(techToResearch)) return false;
         if (!owner.HasTechPrerequisitesMet(techToResearch)) return false;
-        if (techToResearch.advancesEra && owner.CurrentEra != techToResearch.requiredEra)
+        // Age techs only show in the exact required era; other techs show from that era onward
+        // (so evolution upgrades appear only after the matching age-up, and after prior techs via requiredTechs).
+        if (techToResearch.advancesEra)
+        {
+            if (owner.CurrentEra != techToResearch.requiredEra)
+                return false;
+        }
+        else if (owner.CurrentEra < techToResearch.requiredEra)
+        {
             return false;
+        }
         return true;
     }
 

@@ -108,8 +108,8 @@ public class UnitProducerComponent : MonoBehaviour, IActionProvider
             this.producer = producer;
             this.owner = owner;
             reservedSpace = stats != null ? Math.Max(0, stats.unitSpace) : 0;
-            int iconEra = owner != null ? owner.CurrentEra : Player.StartingEra;
-            EraStats eraStats = stats != null ? stats.statsPerEra.GetForEra(iconEra) : null;
+            int iconTier = stats != null ? stats.GetEffectiveEvolutionTier(owner) : 1;
+            EraStats eraStats = stats != null ? stats.statsPerEra.GetForEra(iconTier) : null;
             icon = eraStats != null ? eraStats.image : null;
         }
 
@@ -121,9 +121,9 @@ public class UnitProducerComponent : MonoBehaviour, IActionProvider
         {
             ReleaseReservation();
 
-            int currentEra = owner != null ? owner.CurrentEra : Player.StartingEra;
+            int evolutionTier = stats != null ? stats.GetEffectiveEvolutionTier(owner) : 1;
 
-            GameObject prefabToSpawn = stats.prefabsPerEra.GetForEra(currentEra);
+            GameObject prefabToSpawn = stats.prefabsPerEra.GetForEra(evolutionTier);
             if (prefabToSpawn == null)
                 return;
 

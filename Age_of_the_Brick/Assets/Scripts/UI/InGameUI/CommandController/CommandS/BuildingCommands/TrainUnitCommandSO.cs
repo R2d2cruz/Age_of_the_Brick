@@ -25,7 +25,8 @@ public class TrainUnitCommandSO : CommandSO
         Sprite unitIcon = null;
         if (unitToTrain != null && owner != null)
         {
-            EraStats eraStats = unitToTrain.statsPerEra.GetForEra(owner.CurrentEra);
+            int tier = unitToTrain.GetEffectiveEvolutionTier(owner);
+            EraStats eraStats = unitToTrain.statsPerEra.GetForEra(tier);
             unitIcon = eraStats != null ? eraStats.image : null;
         }
 
