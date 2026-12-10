@@ -15,6 +15,7 @@ MonoBehaviour:
   unitName: Cavalry
   description: Test cavalry skirmisher for projectile combat playtest.
   role: 1
+  archetypeId: cavalry
   unitSpace: 1
   creationCosts:
     entries:

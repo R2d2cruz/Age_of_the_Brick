@@ -15,6 +15,7 @@ MonoBehaviour:
   unitName: Infanrty
   description: Test infantry skirmisher for projectile combat playtest.
   role: 0
+  archetypeId: infantry_melee
   unitSpace: 1
   creationCosts:
     entries:

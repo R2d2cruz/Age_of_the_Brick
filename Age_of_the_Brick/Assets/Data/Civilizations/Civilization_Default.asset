@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1a2b3c4d5e6f708192a3b4c5d6e7f80, type: 3}
+  m_Name: Civilization_Default
+  m_EditorClassIdentifier: Assembly-CSharp::CivilizationSO
+  id: default
+  displayName: Default
+  description: Baseline civilization roster used for current Default content.
+  icon: {fileID: 0}
+  unitRoster:
+  - {fileID: 11400000, guid: f03ab0731b360454088de641c27057ac, type: 2}
+  - {fileID: 11400000, guid: 11459487c60dc6c47a32814b28d81b1c, type: 2}
+  - {fileID: 11400000, guid: 9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d, type: 2}
+  - {fileID: 11400000, guid: 7cf0676f78725474894b13f7944db406, type: 2}
+  buildingRoster:
+  - {fileID: 11400000, guid: 02c996c56ed85dd49a9888984995fa45, type: 2}
+  techRoster:
+  - {fileID: 11400000, guid: c4d5e6f708192a3b4c5d6e7f8091a2b3, type: 2}
+  - {fileID: 11400000, guid: d5e6f708192a3b4c5d6e7f8091a2b3c4, type: 2}
+  - {fileID: 11400000, guid: a7f6e5d4c3b2a1908172635445362710, type: 2}
+  - {fileID: 11400000, guid: c8d7e6f5a4b391807263544536271901, type: 2}
+  - {fileID: 11400000, guid: c9d8e7f6a5b493827263544536271819, type: 2}
+  - {fileID: 11400000, guid: e3f4a5b6c7d809182736455463728401, type: 2}
+  heroPools: []

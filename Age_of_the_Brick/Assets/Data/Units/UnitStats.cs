@@ -53,6 +53,13 @@ public class UnitStats : ScriptableObject
     public UnitRole role;
 
     /// <summary>
+    /// Shared homology id across civilization variants (e.g. villager, infantry_melee).
+    /// Unique units may use a unique id or leave empty.
+    /// </summary>
+    [Tooltip("Homology id across civ variants (e.g. villager). Unique units may leave empty.")]
+    public string archetypeId = "";
+
+    /// <summary>
     /// Population space required to create and maintain this unit.
     /// </summary>
     [Tooltip("Required population space.")]

@@ -15,6 +15,7 @@ MonoBehaviour:
   unitName: Archer
   description: Test ranged skirmisher for projectile combat playtest.
   role: 2
+  archetypeId: infantry_ranged
   unitSpace: 1
   creationCosts:
     entries:

@@ -15,6 +15,7 @@ MonoBehaviour:
   unitName: Villager
   description: 
   role: 5
+  archetypeId: villager
   unitSpace: 1
   creationCosts:
     entries:

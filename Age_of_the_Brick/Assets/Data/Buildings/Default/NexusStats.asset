@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   buildingName: Nexos
   description: Nexo de recursos
+  archetypeId: town_center
   populationProvided: 10
   constructionCosts:
     entries:

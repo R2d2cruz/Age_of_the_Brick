@@ -27,6 +27,13 @@ public class BuildingStats : ScriptableObject
     [Tooltip("Description of the building's purpose and lore.")]
     public string description = "";
 
+    /// <summary>
+    /// Shared homology id across civilization variants (e.g. town_center, barracks).
+    /// Unique buildings may use a unique id or leave empty.
+    /// </summary>
+    [Tooltip("Homology id across civ variants (e.g. town_center). Unique buildings may leave empty.")]
+    public string archetypeId = "";
+
     // -------------------------
     // POPULATION & SPACE
     // -------------------------
