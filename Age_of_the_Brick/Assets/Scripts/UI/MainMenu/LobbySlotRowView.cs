@@ -1,10 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// One lobby player row. Scene skeleton uses PlayerId label + Colors dropdown;
-/// optional Human/AI control via button or dropdown.
+/// One lobby player row: id label, color, optional controller, civilization dropdown.
 /// </summary>
 public class LobbySlotRowView : MonoBehaviour
 {
@@ -13,28 +13,121 @@ public class LobbySlotRowView : MonoBehaviour
     [SerializeField] private Button controllerToggle;
     [SerializeField] private TextMeshProUGUI controllerLabel;
     [SerializeField] private TMP_Dropdown controllerDropdown;
+    [SerializeField] private TMP_Dropdown civilizationDropdown;
 
     public int PlayerId { get; private set; }
     public PlayerControllerType Controller { get; private set; }
     public int ColorIndex { get; private set; }
+    public string CivilizationId { get; private set; }
 
     public System.Action<LobbySlotRowView> OnChanged;
 
     Color[] _palette;
+    readonly List<string> _civilizationIds = new List<string>();
 
-    public void Bind(int playerId, PlayerControllerType controller, int colorIndex, Color[] palette)
+    /// <summary>
+    /// Ensures a civilization dropdown exists by cloning the color dropdown when needed.
+    /// </summary>
+    public void EnsureCivilizationDropdown()
     {
+        if (civilizationDropdown != null)
+            return;
+        if (colorDropdown == null)
+            return;
+
+        GameObject clone = Instantiate(colorDropdown.gameObject, transform);
+        clone.name = "Civilization";
+        civilizationDropdown = clone.GetComponent<TMP_Dropdown>();
+        if (civilizationDropdown == null)
+            return;
+
+        RectTransform colorRt = colorDropdown.transform as RectTransform;
+        RectTransform civRt = clone.transform as RectTransform;
+        if (colorRt != null && civRt != null)
+        {
+            // Place to the left of the color dropdown when both use right-anchored layouts.
+            civRt.anchorMin = colorRt.anchorMin;
+            civRt.anchorMax = colorRt.anchorMax;
+            civRt.pivot = colorRt.pivot;
+            civRt.sizeDelta = colorRt.sizeDelta;
+            Vector2 pos = colorRt.anchoredPosition;
+            float width = Mathf.Abs(colorRt.rect.width);
+            if (width < 1f)
+                width = Mathf.Abs(colorRt.sizeDelta.x);
+            if (width < 1f)
+                width = 160f;
+            civRt.anchoredPosition = new Vector2(pos.x - width - 12f, pos.y);
+        }
+    }
+
+    public void Bind(
+        int playerId,
+        PlayerControllerType controller,
+        int colorIndex,
+        Color[] palette,
+        CivilizationCatalogSO civilizationCatalog,
+        string civilizationId)
+    {
+        EnsureCivilizationDropdown();
+
         PlayerId = playerId;
         Controller = controller;
         ColorIndex = Mathf.Max(0, colorIndex);
         _palette = palette;
+        CivilizationId = civilizationId;
 
         if (label != null)
             label.text = $"Player {playerId}";
 
         SetupColorDropdown();
         SetupControllerWidgets();
+        SetupCivilizationDropdown(civilizationCatalog);
         Refresh();
+    }
+
+    void SetupCivilizationDropdown(CivilizationCatalogSO catalog)
+    {
+        if (civilizationDropdown == null)
+            return;
+
+        civilizationDropdown.onValueChanged.RemoveAllListeners();
+        civilizationDropdown.ClearOptions();
+        _civilizationIds.Clear();
+
+        var options = new List<TMP_Dropdown.OptionData>();
+        if (catalog != null && catalog.civilizations != null)
+        {
+            for (int i = 0; i < catalog.civilizations.Count; i++)
+            {
+                CivilizationSO civ = catalog.civilizations[i];
+                if (civ == null || string.IsNullOrEmpty(civ.id))
+                    continue;
+                _civilizationIds.Add(civ.id);
+                string labelText = string.IsNullOrEmpty(civ.displayName) ? civ.id : civ.displayName;
+                options.Add(new TMP_Dropdown.OptionData(labelText));
+            }
+        }
+
+        if (options.Count == 0)
+        {
+            _civilizationIds.Add("default");
+            options.Add(new TMP_Dropdown.OptionData("Default"));
+        }
+
+        civilizationDropdown.AddOptions(options);
+
+        int selected = 0;
+        if (!string.IsNullOrEmpty(CivilizationId))
+        {
+            int idx = _civilizationIds.IndexOf(CivilizationId);
+            if (idx >= 0)
+                selected = idx;
+        }
+
+        CivilizationId = _civilizationIds[selected];
+        civilizationDropdown.SetValueWithoutNotify(selected);
+        civilizationDropdown.RefreshShownValue();
+        civilizationDropdown.onValueChanged.AddListener(OnCivilizationChanged);
     }
 
     void SetupColorDropdown()
@@ -43,7 +136,7 @@ public class LobbySlotRowView : MonoBehaviour
 
         colorDropdown.onValueChanged.RemoveAllListeners();
         colorDropdown.ClearOptions();
-        var options = new System.Collections.Generic.List<TMP_Dropdown.OptionData>();
+        var options = new List<TMP_Dropdown.OptionData>();
         for (int i = 0; i < _palette.Length; i++)
             options.Add(new TMP_Dropdown.OptionData($"Color {i + 1}"));
         colorDropdown.AddOptions(options);
@@ -59,7 +152,7 @@ public class LobbySlotRowView : MonoBehaviour
         {
             controllerDropdown.onValueChanged.RemoveAllListeners();
             controllerDropdown.ClearOptions();
-            controllerDropdown.AddOptions(new System.Collections.Generic.List<string> { "Human", "AI" });
+            controllerDropdown.AddOptions(new List<string> { "Human", "AI" });
             controllerDropdown.value = Controller == PlayerControllerType.Human ? 0 : 1;
             controllerDropdown.RefreshShownValue();
             controllerDropdown.onValueChanged.AddListener(OnControllerDropdownChanged);
@@ -71,6 +164,14 @@ public class LobbySlotRowView : MonoBehaviour
             controllerToggle.onClick.RemoveAllListeners();
             controllerToggle.onClick.AddListener(ToggleController);
         }
+    }
+
+    void OnCivilizationChanged(int index)
+    {
+        if (index < 0 || index >= _civilizationIds.Count)
+            return;
+        CivilizationId = _civilizationIds[index];
+        OnChanged?.Invoke(this);
     }
 
     void OnColorChanged(int index)

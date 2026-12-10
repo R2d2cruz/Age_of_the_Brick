@@ -1999,6 +1999,7 @@ MonoBehaviour:
   playerManager: {fileID: 529751892}
   aiDirectorsRoot: {fileID: 529751889}
   defaultCivilization: {fileID: 11400000, guid: d1a2b3c4d5e6f708192a3b4c5d6e7f80, type: 2}
+  civilizationCatalog: {fileID: 11400000, guid: d6a2b3c4d5e6f708192a3b4c5d6e7f85, type: 2}
   slotCivilizations: []
 --- !u!1 &540661124
 GameObject:

@@ -14,6 +14,7 @@ public static class MainMenuSceneWire
 {
     const string ScenePath = "Assets/Scenes/MainMenu.unity";
     const string CatalogPath = "Assets/Data/Match/MapPresetCatalog.asset";
+    const string CivilizationCatalogPath = "Assets/Data/Civilizations/CivilizationCatalog.asset";
 
     [MenuItem("Age of the Brick/Setup/Wire Main Menu Scene")]
     public static void WireFromMenu()
@@ -83,9 +84,12 @@ public static class MainMenuSceneWire
         }
 
         var rowView = player1.GetComponent<LobbySlotRowView>() ?? player1.gameObject.AddComponent<LobbySlotRowView>();
+        TMP_Dropdown colorDropdown = FindDeep(player1, "Colors")?.GetComponent<TMP_Dropdown>();
+        TMP_Dropdown civilizationDropdown = EnsureCivilizationDropdown(player1, colorDropdown);
         var rowSo = new SerializedObject(rowView);
         rowSo.FindProperty("label").objectReferenceValue = FindDeep(player1, "PlayerId")?.GetComponent<TextMeshProUGUI>();
-        rowSo.FindProperty("colorDropdown").objectReferenceValue = FindDeep(player1, "Colors")?.GetComponent<TMP_Dropdown>();
+        rowSo.FindProperty("colorDropdown").objectReferenceValue = colorDropdown;
+        rowSo.FindProperty("civilizationDropdown").objectReferenceValue = civilizationDropdown;
         // Optional future Human/AI widgets (null if absent)
         rowSo.FindProperty("controllerToggle").objectReferenceValue = FindDeep(player1, "ControllerToggle")?.GetComponent<Button>();
         rowSo.FindProperty("controllerLabel").objectReferenceValue = FindDeep(player1, "ControllerLabel")?.GetComponent<TextMeshProUGUI>();
@@ -100,6 +104,8 @@ public static class MainMenuSceneWire
         var lobbySo = new SerializedObject(lobbyPanel);
         lobbySo.FindProperty("navigator").objectReferenceValue = navigator;
         lobbySo.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MapPresetCatalogSO>(CatalogPath);
+        lobbySo.FindProperty("civilizationCatalog").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<CivilizationCatalogSO>(CivilizationCatalogPath);
         lobbySo.FindProperty("slotListRoot").objectReferenceValue = playersContainers;
         lobbySo.FindProperty("slotRowPrefab").objectReferenceValue = rowView;
         lobbySo.FindProperty("mapDropdown").objectReferenceValue = FindDeep(lobby, "MapSize")?.GetComponent<TMP_Dropdown>();
@@ -149,6 +155,36 @@ public static class MainMenuSceneWire
         var action = (UnityEngine.Events.UnityAction)System.Delegate.CreateDelegate(
             typeof(UnityEngine.Events.UnityAction), target, method);
         UnityEventTools.AddPersistentListener(button.onClick, action);
+    }
+
+    static TMP_Dropdown EnsureCivilizationDropdown(Transform player1, TMP_Dropdown colorDropdown)
+    {
+        Transform existing = FindDeep(player1, "Civilization");
+        if (existing != null)
+            return existing.GetComponent<TMP_Dropdown>();
+
+        if (colorDropdown == null)
+            return null;
+
+        GameObject clone = Object.Instantiate(colorDropdown.gameObject, player1);
+        clone.name = "Civilization";
+        var civRt = clone.transform as RectTransform;
+        var colorRt = colorDropdown.transform as RectTransform;
+        if (civRt != null && colorRt != null)
+        {
+            civRt.anchorMin = colorRt.anchorMin;
+            civRt.anchorMax = colorRt.anchorMax;
+            civRt.pivot = colorRt.pivot;
+            civRt.sizeDelta = colorRt.sizeDelta;
+            float width = Mathf.Abs(colorRt.rect.width);
+            if (width < 1f)
+                width = Mathf.Abs(colorRt.sizeDelta.x);
+            if (width < 1f)
+                width = 160f;
+            civRt.anchoredPosition = new Vector2(colorRt.anchoredPosition.x - width - 12f, colorRt.anchoredPosition.y);
+        }
+
+        return clone.GetComponent<TMP_Dropdown>();
     }
 
     static Transform FindDeep(Transform root, string name)

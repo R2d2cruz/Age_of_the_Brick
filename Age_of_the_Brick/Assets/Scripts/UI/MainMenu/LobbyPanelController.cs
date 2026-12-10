@@ -12,6 +12,7 @@ public class LobbyPanelController : MonoBehaviour
 {
     [SerializeField] private MenuNavigator navigator;
     [SerializeField] private MapPresetCatalogSO catalog;
+    [SerializeField] private CivilizationCatalogSO civilizationCatalog;
     [SerializeField] private Transform slotListRoot;
     [SerializeField] private LobbySlotRowView slotRowPrefab;
     [SerializeField] private TMP_Dropdown mapDropdown;
@@ -26,6 +27,7 @@ public class LobbyPanelController : MonoBehaviour
     };
 
     readonly List<LobbySlotRowView> _rows = new List<LobbySlotRowView>();
+    readonly Dictionary<int, string> _preservedCivilizationIds = new Dictionary<int, string>();
     int _playerCount = 3;
     MapPresetId _preset = MapPresetId.Standard;
 
@@ -33,13 +35,39 @@ public class LobbyPanelController : MonoBehaviour
     {
         if (slotListRoot == null || slotRowPrefab == null)
             return;
+        EnsureValidationLabel();
         EnsureTemplateOutsideList();
+        if (slotRowPrefab != null)
+            slotRowPrefab.EnsureCivilizationDropdown();
         EnsurePlayerCountOptions();
         SyncCountFromDropdown();
         RebuildRows();
         WireUi();
         PopulateMapDropdown();
-        ClearValidation();
+        RefreshCivilizationWarning();
+    }
+
+    void EnsureValidationLabel()
+    {
+        if (validationLabel != null)
+            return;
+
+        Transform parent = startButton != null
+            ? startButton.transform.parent
+            : (slotListRoot != null ? slotListRoot.parent : transform);
+        var go = new GameObject("Validation", typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(720f, 40f);
+        rt.anchoredPosition = new Vector2(0f, 72f);
+        validationLabel = go.GetComponent<TextMeshProUGUI>();
+        validationLabel.alignment = TextAlignmentOptions.Center;
+        validationLabel.fontSize = 20;
+        validationLabel.color = new Color(1f, 0.85f, 0.35f, 1f);
+        go.SetActive(false);
     }
 
     void WireUi()
@@ -86,7 +114,7 @@ public class LobbyPanelController : MonoBehaviour
     {
         _playerCount = Mathf.Clamp(dropdownIndex + 2, 2, 8);
         RebuildRows();
-        ClearValidation();
+        RefreshCivilizationWarning();
     }
 
     void SyncCountFromDropdown()
@@ -112,6 +140,15 @@ public class LobbyPanelController : MonoBehaviour
         EnsureTemplateOutsideList();
         SyncCountFromDropdown();
 
+        _preservedCivilizationIds.Clear();
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            LobbySlotRowView existing = _rows[i];
+            if (existing == null || string.IsNullOrEmpty(existing.CivilizationId))
+                continue;
+            _preservedCivilizationIds[existing.PlayerId] = existing.CivilizationId;
+        }
+
         // DestroyImmediate so old cards do not linger in the layout for a frame (Destroy is deferred).
         for (int i = slotListRoot.childCount - 1; i >= 0; i--)
         {
@@ -122,6 +159,10 @@ public class LobbyPanelController : MonoBehaviour
         }
         _rows.Clear();
 
+        string defaultCivId = civilizationCatalog != null
+            ? civilizationCatalog.GetDefaultCivilizationId()
+            : "default";
+
         // Match slots are always playerId 1…N (never 0 — reserved neutral).
         for (int id = 1; id <= _playerCount; id++)
         {
@@ -130,8 +171,10 @@ public class LobbyPanelController : MonoBehaviour
             row.name = $"Player{id}";
             var controller = id == 1 ? PlayerControllerType.Human : PlayerControllerType.AI;
             int colorIndex = (id - 1) % colorPalette.Length;
-            row.Bind(id, controller, colorIndex, colorPalette);
-            row.OnChanged = _ => ClearValidation();
+            if (!_preservedCivilizationIds.TryGetValue(id, out string civId) || string.IsNullOrEmpty(civId))
+                civId = defaultCivId;
+            row.Bind(id, controller, colorIndex, colorPalette, civilizationCatalog, civId);
+            row.OnChanged = _ => RefreshCivilizationWarning();
             _rows.Add(row);
         }
     }
@@ -156,7 +199,7 @@ public class LobbyPanelController : MonoBehaviour
     {
         if (catalog == null || index < 0 || index >= catalog.Presets.Count) return;
         _preset = catalog.Presets[index].id;
-        ClearValidation();
+        RefreshCivilizationWarning();
     }
 
     MatchConfig BuildConfigFromUi()
@@ -169,7 +212,8 @@ public class LobbyPanelController : MonoBehaviour
             {
                 playerId = row.PlayerId,
                 controller = row.Controller,
-                colorIndex = row.ColorIndex
+                colorIndex = row.ColorIndex,
+                civilizationId = row.CivilizationId
             });
         }
         return cfg;
@@ -178,7 +222,7 @@ public class LobbyPanelController : MonoBehaviour
     void OnStart()
     {
         MatchConfig cfg = BuildConfigFromUi();
-        if (!cfg.TryValidate(out string error))
+        if (!cfg.TryValidate(civilizationCatalog, out string error))
         {
             ShowValidation(error);
             return;
@@ -198,6 +242,19 @@ public class LobbyPanelController : MonoBehaviour
 
         GameSession.EnsureExists().SetConfig(cfg);
         SceneManager.LoadScene(def.sceneName);
+    }
+
+    void RefreshCivilizationWarning()
+    {
+        MatchConfig cfg = BuildConfigFromUi();
+        string warning = MatchConfig.BuildCivilizationCapWarning(cfg.slots, civilizationCatalog);
+        if (string.IsNullOrEmpty(warning))
+        {
+            ClearValidation();
+            return;
+        }
+
+        ShowValidation(warning);
     }
 
     void ShowValidation(string message)

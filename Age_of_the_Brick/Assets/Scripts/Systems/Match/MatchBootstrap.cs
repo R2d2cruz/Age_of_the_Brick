@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Per-slot civilization override for Inspector assignment (lobby wiring comes later).
+/// Per-slot civilization override for Inspector assignment when lobby ids are absent.
 /// </summary>
 [Serializable]
 public class SlotCivilizationOverride
@@ -19,10 +19,13 @@ public class MatchBootstrap : MonoBehaviour
     [SerializeField] private Transform aiDirectorsRoot;
 
     [Header("Civilizations")]
-    [Tooltip("Assigned to every match player unless overridden below.")]
+    [Tooltip("Assigned when lobby/catalog resolve fails or yields no id.")]
     [SerializeField] private CivilizationSO defaultCivilization;
 
-    [Tooltip("Optional per-playerId civilization overrides.")]
+    [Tooltip("Catalog used to resolve PlayerSlotConfig.civilizationId from the lobby.")]
+    [SerializeField] private CivilizationCatalogSO civilizationCatalog;
+
+    [Tooltip("Optional per-playerId civilization overrides when slot civilizationId is empty.")]
     [SerializeField] private List<SlotCivilizationOverride> slotCivilizations = new();
 
     void Awake()
@@ -52,13 +55,27 @@ public class MatchBootstrap : MonoBehaviour
         foreach (PlayerSlotConfig slot in config.slots)
         {
             if (slot == null || slot.playerId <= 0) continue;
-            CivilizationSO civ = ResolveCivilizationForSlot(slot.playerId);
+            CivilizationSO civ = ResolveCivilizationForSlot(slot);
             playerManager.AssignCivilization(slot.playerId, civ);
         }
     }
 
-    CivilizationSO ResolveCivilizationForSlot(int playerId)
+    CivilizationSO ResolveCivilizationForSlot(PlayerSlotConfig slot)
     {
+        if (slot != null && !string.IsNullOrEmpty(slot.civilizationId) && civilizationCatalog != null)
+        {
+            if (civilizationCatalog.TryGetById(slot.civilizationId, out CivilizationSO fromCatalog) &&
+                fromCatalog != null)
+            {
+                return fromCatalog;
+            }
+
+            Debug.LogError(
+                $"[MatchBootstrap] Unknown civilizationId '{slot.civilizationId}' for player {slot.playerId}; using defaultCivilization.");
+            return defaultCivilization;
+        }
+
+        int playerId = slot != null ? slot.playerId : 0;
         if (slotCivilizations != null)
         {
             for (int i = 0; i < slotCivilizations.Count; i++)
