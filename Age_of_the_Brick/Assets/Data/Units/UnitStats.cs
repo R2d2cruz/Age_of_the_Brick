@@ -1,4 +1,19 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+
+/// <summary>
+/// One research step that raises this unit type's evolution tier (stats/prefab keys).
+/// </summary>
+[Serializable]
+public class UnitEvolutionStep
+{
+    [Tooltip("Tech that must be researched to unlock targetTier.")]
+    public TechSO tech;
+
+    [Tooltip("Evolution tier index used for statsPerEra / prefabsPerEra (1-based).")]
+    public int targetTier = 2;
+}
 
 /// <summary>
 /// Defines the strategic role of a unit for UI presentation and AI behavior.
@@ -109,18 +124,20 @@ public class UnitStats : ScriptableObject
     [Header("Visual Evolution")]
 
     /// <summary>
-    /// Determines whether the unit changes its appearance
-    /// as it progresses through different eras.
+    /// When true, researching an evolution step may swap the in-world prefab to the tier's entry.
     /// </summary>
-    [Tooltip("Determines whether the unit changes its appearance between eras.")]
+    [Tooltip("Swap prefab when evolution tier rises (keys share statsPerEra indices).")]
     public bool hasVisualEvolution = false;
 
     /// <summary>
-    /// Optional prefab variants keyed by era.
-    /// Used when visual evolution is enabled; missing eras resolve to the nearest key.
+    /// Optional prefab variants keyed by evolution tier (same indices as statsPerEra).
     /// </summary>
-    [Tooltip("Optional prefab keyed by era (nearest-era fallback when a key is missing).")]
+    [Tooltip("Optional prefab keyed by evolution tier (nearest-key fallback).")]
     public PrefabPerEraDictionary prefabsPerEra = new();
+
+    [Header("Evolution via research")]
+    [Tooltip("Ordered research steps that raise this unit type's evolution tier. Empty = always tier 1.")]
+    public List<UnitEvolutionStep> evolutionSteps = new();
 
     [Header("Content unlock")]
     [Tooltip("None = always available. Era = open from requiredEra onward. Tech = open when requiredTech is researched.")]
@@ -131,4 +148,27 @@ public class UnitStats : ScriptableObject
 
     [Tooltip("Used when unlockMode is Tech. Pending research does not unlock.")]
     public TechSO requiredTech;
+
+    /// <summary>
+    /// Highest evolution tier unlocked by <paramref name="player"/>'s researched techs (minimum 1).
+    /// </summary>
+    public int GetEffectiveEvolutionTier(Player player)
+    {
+        int tier = 1;
+        if (player == null || evolutionSteps == null || evolutionSteps.Count == 0)
+            return tier;
+
+        for (int i = 0; i < evolutionSteps.Count; i++)
+        {
+            UnitEvolutionStep step = evolutionSteps[i];
+            if (step == null || step.tech == null)
+                continue;
+            if (!player.HasResearched(step.tech))
+                continue;
+            if (step.targetTier > tier)
+                tier = step.targetTier;
+        }
+
+        return tier < 1 ? 1 : tier;
+    }
 }
