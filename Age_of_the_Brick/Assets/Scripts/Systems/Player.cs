@@ -13,11 +13,19 @@ public class Player
 
     private CivilizationSO civilization;
     private bool loggedMissingCivilization;
+    private HeroSO pendingAgeUpHero;
+    private readonly List<HeroSO> chosenHeroes = new List<HeroSO>();
 
     /// <summary>
     /// Roster composition root for this player. Null keeps pre-civilization permissive unlock behavior.
     /// </summary>
     public CivilizationSO Civilization => civilization;
+
+    /// <summary>Hero selected for an in-progress age-up research, if any.</summary>
+    public HeroSO PendingAgeUpHero => pendingAgeUpHero;
+
+    /// <summary>Heroes applied after completed age-ups (append-only).</summary>
+    public IReadOnlyList<HeroSO> ChosenHeroes => chosenHeroes;
 
     private int currentEra = StartingEra;
     public int CurrentEra => currentEra;
@@ -417,16 +425,104 @@ public class Player
     {
         if (tech == null) return;
         pendingTechs.Remove(tech);
+        if (tech.advancesEra)
+            ClearPendingAgeUpHero();
     }
 
-    public void CompleteResearch(TechSO tech)
+    /// <summary>Stores the hero that will be applied when the current age-up research completes.</summary>
+    public void SetPendingAgeUpHero(HeroSO hero)
+    {
+        pendingAgeUpHero = hero;
+    }
+
+    /// <summary>Clears a pending age-up hero without recording a choice.</summary>
+    public void ClearPendingAgeUpHero()
+    {
+        pendingAgeUpHero = null;
+    }
+
+    /// <summary>
+    /// Records the pending age-up hero, optionally spawns its unit near <paramref name="sourceBuilding"/>, then clears pending.
+    /// </summary>
+    public void ApplyPendingAgeUpHero(Building sourceBuilding)
+    {
+        if (pendingAgeUpHero == null)
+            return;
+
+        HeroSO hero = pendingAgeUpHero;
+        pendingAgeUpHero = null;
+        chosenHeroes.Add(hero);
+
+        TrySpawnAgeUpHero(hero, sourceBuilding);
+    }
+
+    void TrySpawnAgeUpHero(HeroSO hero, Building sourceBuilding)
+    {
+        if (hero == null || hero.unitStats == null)
+            return;
+
+        GameObject prefab = hero.unitStats.prefabsPerEra != null
+            ? hero.unitStats.prefabsPerEra.GetForEra(CurrentEra)
+            : null;
+        if (prefab == null)
+        {
+            Debug.Log(
+                $"[Player] Age-up hero '{hero.heroName}' has no prefab for era {CurrentEra}; choice stored only.");
+            return;
+        }
+
+        Vector3 spawnPos = ResolveHeroSpawnPosition(sourceBuilding);
+        GameObject instance = UnityEngine.Object.Instantiate(prefab, spawnPos, Quaternion.identity);
+        if (instance.TryGetComponent(out Unit unit))
+        {
+            unit.Initialize(this);
+            return;
+        }
+
+        Debug.LogWarning(
+            $"[Player] Age-up hero prefab for '{hero.heroName}' has no Unit component; destroying spawn.");
+        UnityEngine.Object.Destroy(instance);
+    }
+
+    Vector3 ResolveHeroSpawnPosition(Building sourceBuilding)
+    {
+        if (sourceBuilding != null)
+        {
+            var producer = sourceBuilding.GetComponent<UnitProducerComponent>();
+            if (producer != null)
+                return producer.GetSpawnPosition();
+            return sourceBuilding.transform.position + sourceBuilding.transform.forward * 2f;
+        }
+
+        if (Registry != null && Registry.allBuildings != null && Registry.allBuildings.Count > 0)
+        {
+            Building first = Registry.allBuildings[0];
+            if (first != null)
+            {
+                var producer = first.GetComponent<UnitProducerComponent>();
+                if (producer != null)
+                    return producer.GetSpawnPosition();
+                return first.transform.position + first.transform.forward * 2f;
+            }
+        }
+
+        return Vector3.zero;
+    }
+
+    /// <summary>
+    /// Completes research. When <paramref name="sourceBuilding"/> is set, age-up hero spawn uses that building.
+    /// </summary>
+    public void CompleteResearch(TechSO tech, Building sourceBuilding = null)
     {
         if (tech == null) return;
         pendingTechs.Remove(tech);
         if (!researchedTechs.Add(tech)) return;
 
         if (tech.advancesEra && CurrentEra == tech.requiredEra)
+        {
             AdvanceEra();
+            ApplyPendingAgeUpHero(sourceBuilding);
+        }
 
         OnTechResearched?.Invoke(tech);
     }

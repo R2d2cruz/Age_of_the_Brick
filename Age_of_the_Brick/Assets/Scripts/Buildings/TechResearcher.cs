@@ -33,7 +33,7 @@ public class TechResearcher : MonoBehaviour, IActionProvider
         if (owner == null) return;
         if (!owner.TryBeginResearch(tech)) return;
 
-        queueComponent.AddTask(new ResearchTask(tech, owner));
+        queueComponent.AddTask(new ResearchTask(tech, owner, building));
     }
 
     public List<CommandAction> GetAvailableActions()
@@ -53,12 +53,14 @@ public class TechResearcher : MonoBehaviour, IActionProvider
     {
         private readonly TechSO tech;
         private readonly Player owner;
+        private readonly Building sourceBuilding;
         private bool resolved;
 
-        public ResearchTask(TechSO tech, Player owner)
+        public ResearchTask(TechSO tech, Player owner, Building sourceBuilding)
         {
             this.tech = tech;
             this.owner = owner;
+            this.sourceBuilding = sourceBuilding;
         }
 
         public string TaskName => tech != null ? tech.techName : "Research";
@@ -69,7 +71,7 @@ public class TechResearcher : MonoBehaviour, IActionProvider
         {
             if (resolved) return;
             resolved = true;
-            owner?.CompleteResearch(tech);
+            owner?.CompleteResearch(tech, sourceBuilding);
         }
 
         public void Cancel()

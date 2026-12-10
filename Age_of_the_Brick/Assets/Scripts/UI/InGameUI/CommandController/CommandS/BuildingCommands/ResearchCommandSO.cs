@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "NewResearchCommand", menuName = "AgeOfTheBrick/Commands/Research Command")]
@@ -49,9 +50,67 @@ public class ResearchCommandSO : CommandSO
             },
             actionCallback = () =>
             {
-                if (context.TryGetComponent(out TechResearcher researcher))
-                    researcher.QueueResearch(techToResearch);
+                if (context == null || !context.TryGetComponent(out TechResearcher researcher))
+                    return;
+                TryBeginAgeUpOrQueue(owner, context, researcher);
             }
         };
+    }
+
+    void TryBeginAgeUpOrQueue(Player owner, Selectable context, TechResearcher researcher)
+    {
+        if (owner == null || techToResearch == null || researcher == null)
+            return;
+
+        if (!techToResearch.advancesEra)
+        {
+            researcher.QueueResearch(techToResearch);
+            return;
+        }
+
+        IReadOnlyList<HeroSO> pool = GetAgeUpHeroPool(owner);
+        if (pool == null || pool.Count == 0)
+        {
+            researcher.QueueResearch(techToResearch);
+            return;
+        }
+
+        bool isLocalHuman = PlayerManager.Instance != null &&
+                            owner.playerId == PlayerManager.Instance.GetLocalPlayerId();
+
+        if (!isLocalHuman)
+        {
+            owner.SetPendingAgeUpHero(pool[0]);
+            researcher.QueueResearch(techToResearch);
+            return;
+        }
+
+        HeroAgeUpPanel panel = HeroAgeUpPanel.EnsureExists();
+        if (panel == null)
+        {
+            owner.SetPendingAgeUpHero(pool[0]);
+            researcher.QueueResearch(techToResearch);
+            return;
+        }
+
+        panel.Open(owner, techToResearch, researcher, pool);
+    }
+
+    static IReadOnlyList<HeroSO> GetAgeUpHeroPool(Player owner)
+    {
+        if (owner?.Civilization == null)
+            return System.Array.Empty<HeroSO>();
+
+        IReadOnlyList<HeroSO> pool = owner.Civilization.GetHeroPoolForEraTransition(owner.CurrentEra + 1);
+        if (pool == null || pool.Count == 0)
+            return System.Array.Empty<HeroSO>();
+
+        var filtered = new List<HeroSO>();
+        for (int i = 0; i < pool.Count; i++)
+        {
+            if (pool[i] != null)
+                filtered.Add(pool[i]);
+        }
+        return filtered;
     }
 }
