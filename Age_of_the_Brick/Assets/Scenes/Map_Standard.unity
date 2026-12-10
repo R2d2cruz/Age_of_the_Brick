@@ -2555,7 +2555,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCameraController
   moveSpeed: 20
   edgeScrollSpeed: 15
-  edgeSize: 20
+  edgeSize: 80
+  edgeMinSpeedFactor: 0.25
   zoomSpeed: 250
   minZoom: 10
   maxZoom: 35

@@ -6,12 +6,16 @@ public class PlayerCameraController : MonoBehaviour
     [Header("Config")]
     public float moveSpeed = 10f;
     public float edgeScrollSpeed = 15f;
-    public float edgeSize = 20f; // en píxeles, tamaño del borde para mover cámara
+    [Tooltip("Pixel band from each screen edge. Wider = more noticeable speed ramp.")]
+    public float edgeSize = 80f;
+    [Tooltip("Speed factor at the inner edge of the band (1 = full edgeScrollSpeed at the screen border).")]
+    [Range(0f, 1f)]
+    public float edgeMinSpeedFactor = 0.25f;
 
     [Header("Zoom")]
     public float zoomSpeed = 10f;
-    public float minZoom = 10f; // mínima altura de cámara
-    public float maxZoom = 50f; // máxima altura de cámara
+    public float minZoom = 10f; // minimum camera height
+    public float maxZoom = 50f; // maximum camera height
 
     private Camera cam;
 
@@ -28,62 +32,86 @@ public class PlayerCameraController : MonoBehaviour
 
     private void HandleMovement()
     {
-        Vector3 direction = Vector3.zero;
+        if (cam == null)
+            return;
 
-        // Teclado
-        if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
-            direction += Vector3.forward;
-        if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
-            direction += Vector3.back;
-        if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
-            direction += Vector3.left;
-        if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
-            direction += Vector3.right;
+        Vector3 keyboardDir = Vector3.zero;
+        Vector3 edgeDir = Vector3.zero;
 
-        // Bordes de pantalla
-        Vector3 mousePos = Mouse.current.position.ReadValue();
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
+                keyboardDir += Vector3.forward;
+            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
+                keyboardDir += Vector3.back;
+            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
+                keyboardDir += Vector3.left;
+            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
+                keyboardDir += Vector3.right;
+        }
 
-        if (mousePos.x <= edgeSize)
-            direction += Vector3.left;
-        else if (mousePos.x >= Screen.width - edgeSize)
-            direction += Vector3.right;
+        float edgeBand = Mathf.Max(edgeSize, 0.0001f);
+        if (InputManager.Instance != null)
+        {
+            Vector2 mousePos = InputManager.Instance.GetMousePosition();
 
-        if (mousePos.y <= edgeSize)
-            direction += Vector3.back;
-        else if (mousePos.y >= Screen.height - edgeSize)
-            direction += Vector3.forward;
+            // Linear penetration remapped to [edgeMinSpeedFactor, 1] so shallow entry still pans.
+            if (mousePos.x <= edgeBand)
+                edgeDir += Vector3.left * EdgeSpeedFactor(mousePos.x, edgeBand);
+            else if (mousePos.x >= Screen.width - edgeBand)
+                edgeDir += Vector3.right * EdgeSpeedFactor(Screen.width - mousePos.x, edgeBand);
 
-        // --- 🔥 Transformar la dirección al espacio relativo de la cámara ---
+            if (mousePos.y <= edgeBand)
+                edgeDir += Vector3.back * EdgeSpeedFactor(mousePos.y, edgeBand);
+            else if (mousePos.y >= Screen.height - edgeBand)
+                edgeDir += Vector3.forward * EdgeSpeedFactor(Screen.height - mousePos.y, edgeBand);
+        }
+
         Vector3 camForward = cam.transform.forward;
         Vector3 camRight = cam.transform.right;
 
-        camForward.y = 0; // ignorar inclinación vertical
-        camRight.y = 0;
+        camForward.y = 0f;
+        camRight.y = 0f;
 
         camForward.Normalize();
         camRight.Normalize();
 
-        Vector3 moveDir = (camForward * direction.z + camRight * direction.x).normalized;
+        Vector3 move = Vector3.zero;
+        if (keyboardDir.sqrMagnitude > 0f)
+            move += (camForward * keyboardDir.z + camRight * keyboardDir.x).normalized * moveSpeed;
+        if (edgeDir.sqrMagnitude > 0f)
+            move += (camForward * edgeDir.z + camRight * edgeDir.x) * edgeScrollSpeed;
 
-        transform.Translate(moveDir * moveSpeed * Time.deltaTime, Space.World);
+        if (move.sqrMagnitude > 0f)
+            transform.Translate(move * Time.deltaTime, Space.World);
     }
 
     private void HandleZoom()
     {
-        float scroll = Mouse.current.scroll.ReadValue().y; // positivo hacia arriba, negativo hacia abajo
+        if (cam == null || InputManager.Instance == null)
+            return;
+
+        float scroll = InputManager.Instance.Actions.Gameplay.Scroll.ReadValue<Vector2>().y;
 
         if (Mathf.Abs(scroll) > 0.01f)
         {
-            // Opción 1: mover cámara en su forward (útil para RTS con ángulo)
-            Vector3 zoomDirection = cam.transform.forward;
-            zoomDirection.y = 0; // opcional: si quieres zoom horizontal sin cambiar altura
-
-            // Si prefieres cambiar altura directamente (más común en RTS):
-            float newHeight = Mathf.Clamp(transform.position.y - scroll * zoomSpeed * Time.deltaTime, minZoom, maxZoom);
+            float newHeight = Mathf.Clamp(
+                transform.position.y - scroll * zoomSpeed * Time.deltaTime,
+                minZoom,
+                maxZoom);
             Vector3 pos = transform.position;
             pos.y = newHeight;
             transform.position = pos;
         }
+    }
+
+    /// <summary>
+    /// Maps distance-from-border (0 = on border, edgeBand = inner edge) to a [min,1] speed factor.
+    /// </summary>
+    private float EdgeSpeedFactor(float distanceFromBorder, float edgeBand)
+    {
+        float t = Mathf.Clamp01(1f - distanceFromBorder / edgeBand);
+        return Mathf.Lerp(edgeMinSpeedFactor, 1f, t);
     }
 
     /// <summary>
