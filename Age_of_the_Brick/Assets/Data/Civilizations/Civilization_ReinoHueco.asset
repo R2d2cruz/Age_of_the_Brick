@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Reino Hueco
   description: Stub roster — fill with Reino Hueco units, buildings, and techs.
   icon: {fileID: 0}
+  maxPlayersSharing: 8
   unitRoster: []
   buildingRoster: []
   techRoster: []

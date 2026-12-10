@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Default
   description: Baseline civilization roster used for current Default content.
   icon: {fileID: 0}
+  maxPlayersSharing: 8
   unitRoster:
   - {fileID: 11400000, guid: f03ab0731b360454088de641c27057ac, type: 2}
   - {fileID: 11400000, guid: 11459487c60dc6c47a32814b28d81b1c, type: 2}

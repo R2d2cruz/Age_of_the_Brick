@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Clan del Grito
   description: Stub roster — fill with Clan del Grito units, buildings, and techs.
   icon: {fileID: 0}
+  maxPlayersSharing: 8
   unitRoster: []
   buildingRoster: []
   techRoster: []

@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Black Falcons
   description: Stub roster — fill with Black Falcons units, buildings, and techs.
   icon: {fileID: 0}
+  maxPlayersSharing: 8
   unitRoster: []
   buildingRoster: []
   techRoster: []

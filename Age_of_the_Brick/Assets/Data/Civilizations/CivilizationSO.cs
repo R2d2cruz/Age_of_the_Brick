@@ -22,7 +22,7 @@ public class HeroEraPool
 public class CivilizationSO : ScriptableObject
 {
     [Header("Identity")]
-    [Tooltip("Stable id for tooling and future MatchConfig (e.g. default, black_falcons).")]
+    [Tooltip("Stable id for MatchConfig / lobby (e.g. default, black_falcons).")]
     public string id;
 
     public string displayName;
@@ -31,6 +31,9 @@ public class CivilizationSO : ScriptableObject
     public string description = "";
 
     public Sprite icon;
+
+    [Tooltip("Max concurrent match slots that may select this civilization.")]
+    public int maxPlayersSharing = 8;
 
     [Header("Rosters")]
     public List<UnitStats> unitRoster = new();

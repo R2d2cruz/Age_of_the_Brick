@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Red Lions
   description: Stub roster — fill with Red Lions units, buildings, and techs.
   icon: {fileID: 0}
+  maxPlayersSharing: 8
   unitRoster: []
   buildingRoster: []
   techRoster: []
