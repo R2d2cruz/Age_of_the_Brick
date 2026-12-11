@@ -39,11 +39,9 @@ public class LobbyPanelController : MonoBehaviour
         EnsureTemplateOutsideList();
         if (slotRowPrefab != null)
             slotRowPrefab.EnsureCivilizationDropdown();
-        EnsurePlayerCountOptions();
-        SyncCountFromDropdown();
-        RebuildRows();
         WireUi();
         PopulateMapDropdown();
+        ApplyPresetPlayerCap(rebuildRows: true);
         RefreshCivilizationWarning();
     }
 
@@ -97,22 +95,40 @@ public class LobbyPanelController : MonoBehaviour
         }
     }
 
-    void EnsurePlayerCountOptions()
+    int GetCurrentPresetMaxPlayers()
+    {
+        if (catalog != null && catalog.TryGet(_preset, out MapPresetDefinition def) && def != null)
+            return def.ResolveMaxPlayers();
+        return 8;
+    }
+
+    void ApplyPresetPlayerCap(bool rebuildRows)
+    {
+        int max = GetCurrentPresetMaxPlayers();
+        EnsurePlayerCountOptions(max);
+        if (rebuildRows)
+            RebuildRows();
+    }
+
+    void EnsurePlayerCountOptions(int maxPlayersInclusive)
     {
         if (playerCountDropdown == null) return;
+        int max = MapPresetPlayerLimits.ResolveMaxPlayers(maxPlayersInclusive);
         playerCountDropdown.ClearOptions();
         var options = new List<string>();
-        for (int n = 2; n <= 8; n++)
+        for (int n = 2; n <= max; n++)
             options.Add(n.ToString());
         playerCountDropdown.AddOptions(options);
-        int index = Mathf.Clamp(_playerCount - 2, 0, 6);
+        _playerCount = MapPresetPlayerLimits.ClampPlayerCount(_playerCount, max);
+        int index = Mathf.Clamp(_playerCount - 2, 0, options.Count - 1);
         playerCountDropdown.SetValueWithoutNotify(index);
         playerCountDropdown.RefreshShownValue();
     }
 
     void OnPlayerCountChanged(int dropdownIndex)
     {
-        _playerCount = Mathf.Clamp(dropdownIndex + 2, 2, 8);
+        int max = GetCurrentPresetMaxPlayers();
+        _playerCount = MapPresetPlayerLimits.ClampPlayerCount(dropdownIndex + 2, max);
         RebuildRows();
         RefreshCivilizationWarning();
     }
@@ -120,7 +136,8 @@ public class LobbyPanelController : MonoBehaviour
     void SyncCountFromDropdown()
     {
         if (playerCountDropdown == null) return;
-        _playerCount = Mathf.Clamp(playerCountDropdown.value + 2, 2, 8);
+        int max = GetCurrentPresetMaxPlayers();
+        _playerCount = MapPresetPlayerLimits.ClampPlayerCount(playerCountDropdown.value + 2, max);
     }
 
     /// <summary>
@@ -199,6 +216,7 @@ public class LobbyPanelController : MonoBehaviour
     {
         if (catalog == null || index < 0 || index >= catalog.Presets.Count) return;
         _preset = catalog.Presets[index].id;
+        ApplyPresetPlayerCap(rebuildRows: true);
         RefreshCivilizationWarning();
     }
 
@@ -231,6 +249,12 @@ public class LobbyPanelController : MonoBehaviour
         if (catalog == null || !catalog.TryGet(cfg.mapPresetId, out MapPresetDefinition def) || !def.isPlayable)
         {
             ShowValidation("Selected map is not available yet.");
+            return;
+        }
+
+        if (!MapPresetPlayerLimits.FitsPlayerCap(cfg.slots.Count, def.ResolveMaxPlayers()))
+        {
+            ShowValidation($"This map supports at most {def.ResolveMaxPlayers()} players.");
             return;
         }
 
