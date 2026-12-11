@@ -29,6 +29,13 @@ public class SelectionHandler : MonoBehaviour
     /// </summary>
     [SerializeField] private RectTransform selectionBoxUI;
 
+    [Header("Double Click")]
+
+    /// <summary>
+    /// Max seconds between clicks to count as double-click select-same-type.
+    /// </summary>
+    [SerializeField] private float doubleClickSeconds = 0.35f;
+
     [Header("Debug")]
 
     /// <summary>
@@ -87,6 +94,9 @@ public class SelectionHandler : MonoBehaviour
     /// True while a left-click selection session started on the world (not UI).
     /// </summary>
     private bool selectionSessionActive;
+
+    private float lastClickTime = float.NegativeInfinity;
+    private UnitStats lastClickedUnitStats;
 
     private void Awake()
     {
@@ -295,8 +305,18 @@ public class SelectionHandler : MonoBehaviour
         }
         else
         {
+            lastClickedUnitStats = null;
+            lastClickTime = float.NegativeInfinity;
             HandleDragSelection();
         }
+    }
+
+    static bool IsShiftHeld()
+    {
+        if (Keyboard.current == null)
+            return false;
+        return Keyboard.current.leftShiftKey.isPressed
+               || Keyboard.current.rightShiftKey.isPressed;
     }
 
     static bool IsHiddenByFog(Selectable selectable)
@@ -340,18 +360,69 @@ public class SelectionHandler : MonoBehaviour
         if (PointerUtil.IsOverUI())
             return;
 
+        bool additive = IsShiftHeld();
+        Selectable selectable = FindSelectableAt(clickPos);
+
+        if (selectable == null)
+        {
+            lastClickedUnitStats = null;
+            lastClickTime = float.NegativeInfinity;
+            if (additive)
+                return;
+
+            ClearSelection();
+            NotifySelectionChanged();
+            return;
+        }
+
+        Unit unit = selectable as Unit;
+        int activeLocalPlayerId = localPlayer != null
+            ? localPlayer.playerId
+            : localPlayerId;
+        bool localOwnedUnit = unit != null
+            && unit.stats != null
+            && unit.IsOwnedBy(activeLocalPlayerId);
+
+        float now = Time.unscaledTime;
+        bool isDoubleClick = localOwnedUnit
+            && unit.stats == lastClickedUnitStats
+            && (now - lastClickTime) <= doubleClickSeconds;
+
+        if (isDoubleClick)
+        {
+            SelectAllOfTypeOnScreen(unit.stats, additive);
+            lastClickedUnitStats = null;
+            lastClickTime = float.NegativeInfinity;
+            return;
+        }
+
+        if (!additive)
+            ClearSelection();
+
+        AddToSelection(selectable);
+        NotifySelectionChanged();
+
+        if (localOwnedUnit)
+        {
+            lastClickTime = now;
+            lastClickedUnitStats = unit.stats;
+        }
+        else
+        {
+            lastClickedUnitStats = null;
+            lastClickTime = float.NegativeInfinity;
+        }
+    }
+
+    Selectable FindSelectableAt(Vector2 clickPos)
+    {
         Ray ray = mainCamera.ScreenPointToRay(clickPos);
 
         if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, selectableMask.value, QueryTriggerInteraction.Collide))
         {
             Selectable selectable = hit.collider.GetComponentInParent<Selectable>();
             if (selectable != null && !IsHiddenByFog(selectable))
-            {
-                ClearSelection();
-                AddToSelection(selectable);
-                NotifySelectionChanged();
-                return;
-            }
+                return selectable;
         }
 
         RaycastHit[] hits = Physics.RaycastAll(ray, Mathf.Infinity, ~0, QueryTriggerInteraction.Collide);
@@ -360,25 +431,51 @@ public class SelectionHandler : MonoBehaviour
 
         foreach (var h in hits)
         {
-            var selectable = h.collider.GetComponentInParent<Selectable>();
-
-            if (selectable != null && !IsHiddenByFog(selectable) && h.distance < closestDist)
+            var candidate = h.collider.GetComponentInParent<Selectable>();
+            if (candidate != null && !IsHiddenByFog(candidate) && h.distance < closestDist)
             {
                 closestDist = h.distance;
-                closestSelectable = selectable;
+                closestSelectable = candidate;
             }
         }
 
-        if (closestSelectable != null)
-        {
-            ClearSelection();
-            AddToSelection(closestSelectable);
-            NotifySelectionChanged();
+        return closestSelectable;
+    }
+
+    /// <summary>
+    /// Selects all local units with the given stats that are currently on screen.
+    /// </summary>
+    void SelectAllOfTypeOnScreen(UnitStats stats, bool additive)
+    {
+        if (stats == null || localPlayer == null || mainCamera == null)
             return;
+
+        if (!additive)
+            ClearSelection();
+
+        List<Unit> units = localPlayer.Registry.allUnits;
+        for (int i = 0; i < units.Count; i++)
+        {
+            Unit unit = units[i];
+            if (unit == null || unit.stats != stats)
+                continue;
+            if (IsHiddenByFog(unit))
+                continue;
+            if (!IsOnScreen(unit.transform.position))
+                continue;
+
+            AddToSelection(unit);
         }
 
-        ClearSelection();
         NotifySelectionChanged();
+    }
+
+    bool IsOnScreen(Vector3 worldPos)
+    {
+        Vector3 screenPos = mainCamera.WorldToScreenPoint(worldPos);
+        return screenPos.z > 0f
+               && screenPos.x >= 0f && screenPos.x <= Screen.width
+               && screenPos.y >= 0f && screenPos.y <= Screen.height;
     }
 
     /// <summary>
@@ -393,7 +490,8 @@ public class SelectionHandler : MonoBehaviour
         Vector2 min = Vector2.Min(startPos, endPos);
         Vector2 max = Vector2.Max(startPos, endPos);
 
-        ClearSelection();
+        if (!IsShiftHeld())
+            ClearSelection();
 
         List<Unit> units = localPlayer.Registry.GetUnitsInScreenRect(mainCamera, min, max);
 
