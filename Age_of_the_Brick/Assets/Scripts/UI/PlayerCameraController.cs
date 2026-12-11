@@ -12,12 +12,18 @@ public class PlayerCameraController : MonoBehaviour
     [Range(0f, 1f)]
     public float edgeMinSpeedFactor = 0.25f;
 
+    [Header("Middle Mouse Pan")]
+    [Tooltip("World units moved per screen pixel while middle-mouse dragging (grab pan).")]
+    public float middlePanSensitivity = 0.04f;
+
     [Header("Zoom")]
     public float zoomSpeed = 10f;
     public float minZoom = 10f; // minimum camera height
     public float maxZoom = 50f; // maximum camera height
 
     private Camera cam;
+    private bool middlePanning;
+    private Vector2 lastMiddleMousePos;
 
     private void Awake()
     {
@@ -26,8 +32,60 @@ public class PlayerCameraController : MonoBehaviour
 
     void Update()
     {
+        HandleMiddlePan();
         HandleMovement();
         HandleZoom();
+    }
+
+    private void HandleMiddlePan()
+    {
+        if (cam == null || InputManager.Instance == null)
+        {
+            middlePanning = false;
+            return;
+        }
+
+        var middle = InputManager.Instance.Actions.Gameplay.MiddleClick;
+
+        if (middle.WasPressedThisFrame())
+        {
+            if (PointerUtil.IsOverUI())
+            {
+                middlePanning = false;
+                return;
+            }
+
+            middlePanning = true;
+            lastMiddleMousePos = InputManager.Instance.GetMousePosition();
+            return;
+        }
+
+        if (!middlePanning)
+            return;
+
+        if (!middle.IsPressed())
+        {
+            middlePanning = false;
+            return;
+        }
+
+        Vector2 mousePos = InputManager.Instance.GetMousePosition();
+        Vector2 delta = mousePos - lastMiddleMousePos;
+        lastMiddleMousePos = mousePos;
+
+        if (delta.sqrMagnitude < 0.0001f)
+            return;
+
+        Vector3 camForward = cam.transform.forward;
+        Vector3 camRight = cam.transform.right;
+        camForward.y = 0f;
+        camRight.y = 0f;
+        camForward.Normalize();
+        camRight.Normalize();
+
+        // Grab-style: content follows the cursor.
+        Vector3 move = (-camRight * delta.x - camForward * delta.y) * middlePanSensitivity;
+        transform.Translate(move, Space.World);
     }
 
     private void HandleMovement()
@@ -50,8 +108,9 @@ public class PlayerCameraController : MonoBehaviour
                 keyboardDir += Vector3.right;
         }
 
+        // Skip edge scroll while middle-mouse panning to avoid fighting the drag.
         float edgeBand = Mathf.Max(edgeSize, 0.0001f);
-        if (InputManager.Instance != null)
+        if (!middlePanning && InputManager.Instance != null)
         {
             Vector2 mousePos = InputManager.Instance.GetMousePosition();
 
