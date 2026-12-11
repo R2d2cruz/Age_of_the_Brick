@@ -9,34 +9,34 @@ public class MatchConfig
 
     public static MatchConfig CreateDefault()
     {
-        return new MatchConfig
+        return CreateDefault(3, MapPresetId.Standard);
+    }
+
+    public static MatchConfig CreateDefault(int slotCount, MapPresetId mapPresetId = MapPresetId.Standard)
+    {
+        int n = slotCount;
+        if (n < 2) n = 2;
+        if (n > 8) n = 8;
+
+        var cfg = new MatchConfig
         {
-            mapPresetId = MapPresetId.Standard,
-            slots = new List<PlayerSlotConfig>
-            {
-                new PlayerSlotConfig
-                {
-                    playerId = 1,
-                    controller = PlayerControllerType.Human,
-                    colorIndex = 0,
-                    civilizationId = "default"
-                },
-                new PlayerSlotConfig
-                {
-                    playerId = 2,
-                    controller = PlayerControllerType.AI,
-                    colorIndex = 1,
-                    civilizationId = "default"
-                },
-                new PlayerSlotConfig
-                {
-                    playerId = 3,
-                    controller = PlayerControllerType.AI,
-                    colorIndex = 2,
-                    civilizationId = "default"
-                }
-            }
+            mapPresetId = mapPresetId,
+            slots = new List<PlayerSlotConfig>()
         };
+
+        for (int i = 0; i < n; i++)
+        {
+            int id = i + 1;
+            cfg.slots.Add(new PlayerSlotConfig
+            {
+                playerId = id,
+                controller = id == 1 ? PlayerControllerType.Human : PlayerControllerType.AI,
+                colorIndex = i,
+                civilizationId = "default"
+            });
+        }
+
+        return cfg;
     }
 
     /// <summary>

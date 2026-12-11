@@ -35,6 +35,25 @@ public class MatchConfigValidationTests
     }
 
     [Test]
+    public void CreateDefault_WithSlotCountTwo_IsValidSmallShape()
+    {
+        MatchConfig cfg = MatchConfig.CreateDefault(2, MapPresetId.Small);
+        Assert.IsTrue(cfg.TryValidate(out string err), err);
+        Assert.AreEqual(2, cfg.slots.Count);
+        Assert.AreEqual(MapPresetId.Small, cfg.mapPresetId);
+        Assert.AreEqual(PlayerControllerType.Human, cfg.slots[0].controller);
+        Assert.AreEqual(PlayerControllerType.AI, cfg.slots[1].controller);
+    }
+
+    [Test]
+    public void CreateDefault_ClampsSlotCountAboveEight()
+    {
+        MatchConfig cfg = MatchConfig.CreateDefault(99, MapPresetId.Standard);
+        Assert.AreEqual(8, cfg.slots.Count);
+        Assert.IsTrue(cfg.TryValidate(out _));
+    }
+
+    [Test]
     public void TryValidate_Rejects_Slot1Ai()
     {
         MatchConfig cfg = MatchConfig.CreateDefault();
