@@ -17,14 +17,18 @@ public class PlayerManager : MonoBehaviour
     [SerializeField] private UIResourceBar resourceBarUI;
     [SerializeField] private UICivController civControllerUI;
 
-    [Header("Default Materials for Players")]
-    public Material[] defaultMaterials;
+    [Header("Player Colors")]
+    [Tooltip("Shared with the lobby. PlayerSlotConfig.colorIndex indexes into this palette.")]
+    [SerializeField] private PlayerColorPaletteSO colorPalette;
 
     [Header("Civilizations")]
     [Tooltip("Used when CreatePlayers runs without MatchBootstrap civ assignment.")]
     [SerializeField] private CivilizationSO defaultCivilization;
 
     private Dictionary<int, Player> players = new Dictionary<int, Player>();
+
+    /// <summary>Palette that maps color indices to player materials; may be <c>null</c> if unassigned.</summary>
+    public PlayerColorPaletteSO ColorPalette => colorPalette;
 
     /// <summary>
     /// Event invoked when the local player changes or is initialized.
@@ -52,10 +56,7 @@ public class PlayerManager : MonoBehaviour
         players.Clear();
         for (int id = 1; id <= count; id++)
         {
-            int matIndex = id - 1;
-            Material playerMat = (defaultMaterials != null && defaultMaterials.Length > matIndex)
-                ? defaultMaterials[matIndex]
-                : null;
+            Material playerMat = colorPalette != null ? colorPalette.GetMaterial(id - 1) : null;
             players.Add(id, new Player(
                 id,
                 $"Player{id}",
@@ -84,9 +85,7 @@ public class PlayerManager : MonoBehaviour
             PlayerSlotConfig slot = config.slots[i];
             if (slot == null || slot.playerId <= 0) continue;
 
-            Material playerMat = null;
-            if (defaultMaterials != null && slot.colorIndex >= 0 && slot.colorIndex < defaultMaterials.Length)
-                playerMat = defaultMaterials[slot.colorIndex];
+            Material playerMat = colorPalette != null ? colorPalette.GetMaterial(slot.colorIndex) : null;
 
             players.Add(slot.playerId, new Player(
                 slot.playerId,

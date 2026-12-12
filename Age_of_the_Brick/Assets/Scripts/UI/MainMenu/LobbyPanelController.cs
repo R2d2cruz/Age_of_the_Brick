@@ -20,11 +20,8 @@ public class LobbyPanelController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI validationLabel;
     [SerializeField] private Button startButton;
     [SerializeField] private Button backButton;
-    [SerializeField] private Color[] colorPalette = new Color[]
-    {
-        Color.blue, Color.red, Color.green, Color.yellow,
-        Color.cyan, Color.magenta, new Color(1f, 0.5f, 0f), Color.white
-    };
+    [Tooltip("Shared with PlayerManager so lobby colors and in-world materials cannot drift apart.")]
+    [SerializeField] private PlayerColorPaletteSO colorPalette;
 
     readonly List<LobbySlotRowView> _rows = new List<LobbySlotRowView>();
     readonly Dictionary<int, string> _preservedCivilizationIds = new Dictionary<int, string>();
@@ -187,7 +184,8 @@ public class LobbyPanelController : MonoBehaviour
             row.gameObject.SetActive(true);
             row.name = $"Player{id}";
             var controller = id == 1 ? PlayerControllerType.Human : PlayerControllerType.AI;
-            int colorIndex = (id - 1) % colorPalette.Length;
+            int paletteCount = colorPalette != null ? colorPalette.Count : 0;
+            int colorIndex = paletteCount > 0 ? (id - 1) % paletteCount : id - 1;
             if (!_preservedCivilizationIds.TryGetValue(id, out string civId) || string.IsNullOrEmpty(civId))
                 civId = defaultCivId;
             row.Bind(id, controller, colorIndex, colorPalette, civilizationCatalog, civId);

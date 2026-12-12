@@ -22,7 +22,7 @@ public class LobbySlotRowView : MonoBehaviour
 
     public System.Action<LobbySlotRowView> OnChanged;
 
-    Color[] _palette;
+    PlayerColorPaletteSO _palette;
     readonly List<string> _civilizationIds = new List<string>();
 
     /// <summary>
@@ -60,11 +60,14 @@ public class LobbySlotRowView : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Binds the row to a slot. <paramref name="palette"/> supplies the color dropdown labels and caption colors.
+    /// </summary>
     public void Bind(
         int playerId,
         PlayerControllerType controller,
         int colorIndex,
-        Color[] palette,
+        PlayerColorPaletteSO palette,
         CivilizationCatalogSO civilizationCatalog,
         string civilizationId)
     {
@@ -137,10 +140,10 @@ public class LobbySlotRowView : MonoBehaviour
         colorDropdown.onValueChanged.RemoveAllListeners();
         colorDropdown.ClearOptions();
         var options = new List<TMP_Dropdown.OptionData>();
-        for (int i = 0; i < _palette.Length; i++)
-            options.Add(new TMP_Dropdown.OptionData($"Color {i + 1}"));
+        for (int i = 0; i < _palette.Count; i++)
+            options.Add(new TMP_Dropdown.OptionData(_palette.GetDisplayName(i)));
         colorDropdown.AddOptions(options);
-        colorDropdown.value = Mathf.Clamp(ColorIndex, 0, _palette.Length - 1);
+        colorDropdown.value = Mathf.Clamp(ColorIndex, 0, Mathf.Max(0, _palette.Count - 1));
         colorDropdown.RefreshShownValue();
         ApplyDropdownCaptionColor();
         colorDropdown.onValueChanged.AddListener(OnColorChanged);
@@ -208,9 +211,9 @@ public class LobbySlotRowView : MonoBehaviour
 
     void ApplyDropdownCaptionColor()
     {
-        if (colorDropdown == null || _palette == null || _palette.Length == 0) return;
-        int i = Mathf.Clamp(ColorIndex, 0, _palette.Length - 1);
+        if (colorDropdown == null || _palette == null || _palette.Count == 0) return;
+        int i = Mathf.Clamp(ColorIndex, 0, _palette.Count - 1);
         if (colorDropdown.captionText != null)
-            colorDropdown.captionText.color = _palette[i];
+            colorDropdown.captionText.color = _palette.GetColor(i, Color.white);
     }
 }

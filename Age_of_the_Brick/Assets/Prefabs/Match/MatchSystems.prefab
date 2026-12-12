@@ -1379,11 +1379,7 @@ MonoBehaviour:
   populationHardCap: 200
   resourceBarUI: {fileID: 6165511310791831795}
   civControllerUI: {fileID: 7131069171306159612}
-  defaultMaterials:
-  - {fileID: 2100000, guid: cbda0f0cd2b048b458cc1e25edb9b694, type: 2}
-  - {fileID: 2100000, guid: 4cbd458a8a0728f469852745bf732922, type: 2}
-  - {fileID: 2100000, guid: 6bbfd921b6477894583eb07adc29aea7, type: 2}
-  - {fileID: 2100000, guid: e91604cf9bee2ac46b862a582e5ca126, type: 2}
+  colorPalette: {fileID: 11400000, guid: 7b3a9c1d5e2f4a60b8c7d6e5f4a3b2c1, type: 2}
   defaultCivilization: {fileID: 11400000, guid: d1a2b3c4d5e6f708192a3b4c5d6e7f80, type: 2}
 --- !u!114 &3092534797368118328
 MonoBehaviour:
@@ -1465,6 +1461,7 @@ MonoBehaviour:
   defaultCivilization: {fileID: 11400000, guid: d1a2b3c4d5e6f708192a3b4c5d6e7f80, type: 2}
   civilizationCatalog: {fileID: 11400000, guid: d6a2b3c4d5e6f708192a3b4c5d6e7f85, type: 2}
   slotCivilizations: []
+  mapPresetCatalog: {fileID: 11400000, guid: a06d2f5b4c1e7d9f2e3f4a5b6c7d8e9f, type: 2}
   editorDefaultSlotCount: 3
   editorDefaultPreset: 0
 --- !u!114 &5997871438535599804

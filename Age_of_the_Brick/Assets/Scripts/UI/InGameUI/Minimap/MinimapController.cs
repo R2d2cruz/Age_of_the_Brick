@@ -484,9 +484,13 @@ public class MinimapController : MonoBehaviour, IPointerDownHandler, IDragHandle
         _resources.Clear();
         _resources.AddRange(FindObjectsByType<Resource>(FindObjectsSortMode.None));
 
+        // The shared palette owns the neutral color; the serialized field is only a fallback.
+        PlayerColorPaletteSO palette = playerManager != null ? playerManager.ColorPalette : null;
+        Color neutral = palette != null ? palette.GetNeutralColor(neutralColor) : neutralColor;
+
         _collector.Collect(
             playerManager, local, mapBounds, mapContent.rect, _ghosts,
-            localFallbackColor, enemyFallbackColor, neutralColor, _resourceColorMap,
+            localFallbackColor, enemyFallbackColor, neutral, _resourceColorMap,
             unitHalfSize, buildingHalfSize, resourceHalfSize, _resources, _dots);
         dotsGraphic.SetDots(_dots);
     }
