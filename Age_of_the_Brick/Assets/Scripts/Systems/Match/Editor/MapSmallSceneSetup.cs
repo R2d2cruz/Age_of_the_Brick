@@ -39,11 +39,14 @@ public static class MapSmallSceneSetup
             return;
         }
 
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        var plane = GameObject.Find("Plane");
+        var plane = FindGroundPlane(scene);
         if (plane == null)
         {
-            EditorUtility.DisplayDialog("Map_Small", "No Plane root in Map_Small.", "OK");
+            EditorUtility.DisplayDialog("Map_Small", "No root-level Plane found in Map_Small.", "OK");
             return;
         }
 
@@ -87,6 +90,19 @@ public static class MapSmallSceneSetup
                 Debug.LogError("MapSmallSceneSetup: " + msg);
             return false;
         }
+
+        if (showDialogs && File.Exists(ScenePath) &&
+            !EditorUtility.DisplayDialog(
+                "Map_Small",
+                "Map_Small.unity already exists. Recreating it discards manual edits (unit positions, overrides). Overwrite?",
+                "Overwrite",
+                "Cancel"))
+        {
+            return false;
+        }
+
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return false;
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -178,6 +194,21 @@ public static class MapSmallSceneSetup
 
         EditorUtility.SetDirty(surface);
         Debug.Log("MapSmallSceneSetup: NavMesh saved to " + NavMeshAssetPath);
+    }
+
+    /// <summary>
+    /// Finds the ground plane among scene roots only. <c>GameObject.Find("Plane")</c> can match
+    /// the villager prefab's child named "Plane" (a target-selection collider) instead.
+    /// </summary>
+    static GameObject FindGroundPlane(UnityEngine.SceneManagement.Scene scene)
+    {
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            if (root.name == "Plane")
+                return root;
+        }
+
+        return null;
     }
 
     static void EnsureFolder(string parent, string name)
