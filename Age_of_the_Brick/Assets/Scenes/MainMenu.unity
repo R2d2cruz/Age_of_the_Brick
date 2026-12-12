@@ -1634,15 +1634,7 @@ MonoBehaviour:
   validationLabel: {fileID: 0}
   startButton: {fileID: 182706570}
   backButton: {fileID: 1889450597}
-  colorPalette:
-  - {r: 0, g: 0, b: 1, a: 1}
-  - {r: 1, g: 0, b: 0, a: 1}
-  - {r: 0, g: 1, b: 0, a: 1}
-  - {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  - {r: 0, g: 1, b: 1, a: 1}
-  - {r: 1, g: 0, b: 1, a: 1}
-  - {r: 1, g: 0.5, b: 0, a: 1}
-  - {r: 1, g: 1, b: 1, a: 1}
+  colorPalette: {fileID: 11400000, guid: 7b3a9c1d5e2f4a60b8c7d6e5f4a3b2c1, type: 2}
 --- !u!114 &417817998
 MonoBehaviour:
   m_ObjectHideFlags: 0

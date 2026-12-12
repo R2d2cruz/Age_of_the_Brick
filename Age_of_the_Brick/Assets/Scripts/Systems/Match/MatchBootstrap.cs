@@ -28,6 +28,14 @@ public class MatchBootstrap : MonoBehaviour
     [Tooltip("Optional per-playerId civilization overrides when slot civilizationId is empty.")]
     [SerializeField] private List<SlotCivilizationOverride> slotCivilizations = new();
 
+    [Header("Map presets")]
+    [Tooltip("Used to enforce the preset player cap (maxPlayers) when the match starts.")]
+    [SerializeField] private MapPresetCatalogSO mapPresetCatalog;
+
+    [Header("Editor / no-session defaults")]
+    [SerializeField] private int editorDefaultSlotCount = 3;
+    [SerializeField] private MapPresetId editorDefaultPreset = MapPresetId.Standard;
+
     void Awake()
     {
         if (playerManager == null)
@@ -38,14 +46,38 @@ public class MatchBootstrap : MonoBehaviour
         MatchConfig config = ResolveConfig();
         if (!config.TryValidate(out string error))
         {
-            Debug.LogWarning($"[MatchBootstrap] Invalid config ({error}); using default.");
-            config = MatchConfig.CreateDefault();
+            Debug.LogWarning($"[MatchBootstrap] Invalid config ({error}); using editor default.");
+            config = MatchConfig.CreateDefault(editorDefaultSlotCount, editorDefaultPreset);
         }
+
+        EnforcePresetPlayerCap(config);
 
         playerManager.ApplyMatchConfig(config);
         AssignCivilizations(config);
         playerManager.SetLocalPlayer(1);
         EnsureAiStubs(config);
+    }
+
+    /// <summary>
+    /// Trims slots beyond the preset's <c>maxPlayers</c> so a session config that bypassed
+    /// the lobby (or an oversized editor default) cannot spawn players without authored starts.
+    /// </summary>
+    void EnforcePresetPlayerCap(MatchConfig config)
+    {
+        if (mapPresetCatalog == null ||
+            !mapPresetCatalog.TryGet(config.mapPresetId, out MapPresetDefinition def) ||
+            def == null)
+        {
+            return;
+        }
+
+        int max = def.ResolveMaxPlayers();
+        int before = config.slots.Count;
+        if (config.TrimToPlayerCap(max))
+        {
+            Debug.LogWarning(
+                $"[MatchBootstrap] {config.mapPresetId} supports at most {max} players; trimmed {before} slots to {config.slots.Count}.");
+        }
     }
 
     void AssignCivilizations(MatchConfig config)
@@ -90,13 +122,14 @@ public class MatchBootstrap : MonoBehaviour
         return defaultCivilization;
     }
 
-    static MatchConfig ResolveConfig()
+    MatchConfig ResolveConfig()
     {
         if (GameSession.HasSession && GameSession.Instance.CurrentConfig != null)
             return GameSession.Instance.CurrentConfig;
 
-        Debug.Log("[MatchBootstrap] No GameSession; using MatchConfig.CreateDefault().");
-        return MatchConfig.CreateDefault();
+        Debug.Log(
+            $"[MatchBootstrap] No GameSession; using CreateDefault({editorDefaultSlotCount}, {editorDefaultPreset}).");
+        return MatchConfig.CreateDefault(editorDefaultSlotCount, editorDefaultPreset);
     }
 
     void EnsureAiStubs(MatchConfig config)

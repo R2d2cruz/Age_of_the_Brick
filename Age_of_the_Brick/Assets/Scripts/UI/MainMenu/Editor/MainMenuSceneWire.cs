@@ -15,6 +15,7 @@ public static class MainMenuSceneWire
     const string ScenePath = "Assets/Scenes/MainMenu.unity";
     const string CatalogPath = "Assets/Data/Match/MapPresetCatalog.asset";
     const string CivilizationCatalogPath = "Assets/Data/Civilizations/CivilizationCatalog.asset";
+    const string ColorPalettePath = "Assets/Data/Match/PlayerColorPalette.asset";
 
     [MenuItem("Age of the Brick/Setup/Wire Main Menu Scene")]
     public static void WireFromMenu()
@@ -106,6 +107,8 @@ public static class MainMenuSceneWire
         lobbySo.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MapPresetCatalogSO>(CatalogPath);
         lobbySo.FindProperty("civilizationCatalog").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<CivilizationCatalogSO>(CivilizationCatalogPath);
+        lobbySo.FindProperty("colorPalette").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<PlayerColorPaletteSO>(ColorPalettePath);
         lobbySo.FindProperty("slotListRoot").objectReferenceValue = playersContainers;
         lobbySo.FindProperty("slotRowPrefab").objectReferenceValue = rowView;
         lobbySo.FindProperty("mapDropdown").objectReferenceValue = FindDeep(lobby, "MapSize")?.GetComponent<TMP_Dropdown>();
