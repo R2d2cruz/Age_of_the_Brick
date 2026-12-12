@@ -29,5 +29,6 @@ public class MapPresetPlayerLimitsTests
         Assert.IsFalse(MapPresetPlayerLimits.FitsPlayerCap(3, 2));
         Assert.IsTrue(MapPresetPlayerLimits.FitsPlayerCap(2, 2));
         Assert.IsTrue(MapPresetPlayerLimits.FitsPlayerCap(8, 8));
+        Assert.IsFalse(MapPresetPlayerLimits.FitsPlayerCap(1, 8));
     }
 }

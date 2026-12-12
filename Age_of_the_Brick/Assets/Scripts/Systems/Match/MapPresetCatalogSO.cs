@@ -8,6 +8,7 @@ public class MapPresetCatalogSO : ScriptableObject
 
     public IReadOnlyList<MapPresetDefinition> Presets => presets;
 
+    /// <summary>Finds the definition for <paramref name="id"/>; returns <c>false</c> when absent.</summary>
     public bool TryGet(MapPresetId id, out MapPresetDefinition definition)
     {
         for (int i = 0; i < presets.Count; i++)

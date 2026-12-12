@@ -7,11 +7,16 @@ public class MatchConfig
     public MapPresetId mapPresetId = MapPresetId.Standard;
     public List<PlayerSlotConfig> slots = new List<PlayerSlotConfig>();
 
+    /// <summary>Default Standard-map config with three slots (P1 human, P2–P3 AI).</summary>
     public static MatchConfig CreateDefault()
     {
         return CreateDefault(3, MapPresetId.Standard);
     }
 
+    /// <summary>
+    /// Builds a default config with <paramref name="slotCount"/> slots (clamped to 2..8):
+    /// P1 human, the rest AI, unique colors, default civilization.
+    /// </summary>
     public static MatchConfig CreateDefault(int slotCount, MapPresetId mapPresetId = MapPresetId.Standard)
     {
         int n = slotCount;
@@ -37,6 +42,25 @@ public class MatchConfig
         }
 
         return cfg;
+    }
+
+    /// <summary>
+    /// Removes trailing slots so the config fits a map preset's player cap.
+    /// Slot ids stay contiguous (1…N) because only the tail is removed.
+    /// </summary>
+    /// <param name="maxPlayers">Preset cap; resolved to the 2..8 range.</param>
+    /// <returns><c>true</c> when slots were removed.</returns>
+    public bool TrimToPlayerCap(int maxPlayers)
+    {
+        if (slots == null)
+            return false;
+
+        int max = MapPresetPlayerLimits.ResolveMaxPlayers(maxPlayers);
+        if (slots.Count <= max)
+            return false;
+
+        slots.RemoveRange(max, slots.Count - max);
+        return true;
     }
 
     /// <summary>

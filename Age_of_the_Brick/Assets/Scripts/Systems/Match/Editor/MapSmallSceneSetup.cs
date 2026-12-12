@@ -24,6 +24,7 @@ public static class MapSmallSceneSetup
     static readonly Vector3 P2Start = new Vector3(140f, 0f, 140f);
     static readonly Vector3 CameraRigOffsetFromOrigin = new Vector3(-8.4f, 10f, -48.9f);
 
+    /// <summary>Creates (or recreates) Map_Small from the Editor menu, with confirmation dialogs.</summary>
     [MenuItem("Age of the Brick/Setup/Create Map_Small Scene")]
     public static void CreateFromMenu() => Create(showDialogs: true);
 
@@ -55,7 +56,7 @@ public static class MapSmallSceneSetup
         if (surface == null)
             surface = plane.AddComponent<NavMeshSurface>();
 
-        surface.layerMask = ~0;
+        ConfigureGroundSurface(surface);
         BakeAndPersistNavMesh(surface);
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -138,7 +139,7 @@ public static class MapSmallSceneSetup
         EditorSceneManager.SaveScene(scene, ScenePath);
 
         var surface = plane.AddComponent<NavMeshSurface>();
-        surface.layerMask = ~0;
+        ConfigureGroundSurface(surface);
         BakeAndPersistNavMesh(surface);
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -154,6 +155,16 @@ public static class MapSmallSceneSetup
             Debug.Log("MapSmallSceneSetup: " + success);
 
         return true;
+    }
+
+    /// <summary>
+    /// Restricts the bake to the ground plane hierarchy so unit and building meshes
+    /// placed in the scene do not carve holes into the walkable surface.
+    /// </summary>
+    static void ConfigureGroundSurface(NavMeshSurface surface)
+    {
+        surface.collectObjects = CollectObjects.Children;
+        surface.layerMask = ~0;
     }
 
     /// <summary>

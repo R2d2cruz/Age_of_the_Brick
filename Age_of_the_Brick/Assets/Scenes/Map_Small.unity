@@ -397,14 +397,6 @@ PrefabInstance:
       propertyPath: editorDefaultSlotCount
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 8687881053836545267, guid: f1e2d3c4b5a6978890a1b2c3d4e5f678, type: 3}
-      propertyPath: 'defaultMaterials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4cbd458a8a0728f469852745bf732922, type: 2}
-    - target: {fileID: 8687881053836545267, guid: f1e2d3c4b5a6978890a1b2c3d4e5f678, type: 3}
-      propertyPath: 'defaultMaterials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: cbda0f0cd2b048b458cc1e25edb9b694, type: 2}
     - target: {fileID: 9076703652566187853, guid: f1e2d3c4b5a6978890a1b2c3d4e5f678, type: 3}
       propertyPath: mapBounds
       value: 
@@ -518,7 +510,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_SerializedVersion: 0
   m_AgentTypeID: 0
-  m_CollectObjects: 0
+  m_CollectObjects: 2
   m_Size: {x: 10, y: 10, z: 10}
   m_Center: {x: 0, y: 2, z: 0}
   m_LayerMask:

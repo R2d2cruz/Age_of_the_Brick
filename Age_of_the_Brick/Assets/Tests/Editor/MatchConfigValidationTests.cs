@@ -45,6 +45,33 @@ public class MatchConfigValidationTests
         Assert.AreEqual(PlayerControllerType.AI, cfg.slots[1].controller);
     }
 
+    [TestCase(1)]
+    [TestCase(0)]
+    [TestCase(-5)]
+    public void CreateDefault_ClampsSlotCountBelowTwo(int requested)
+    {
+        MatchConfig cfg = MatchConfig.CreateDefault(requested, MapPresetId.Small);
+        Assert.AreEqual(2, cfg.slots.Count);
+        Assert.IsTrue(cfg.TryValidate(out string err), err);
+    }
+
+    [Test]
+    public void TrimToPlayerCap_RemovesTailSlotsAndStaysValid()
+    {
+        MatchConfig cfg = MatchConfig.CreateDefault(5, MapPresetId.Small);
+        Assert.IsTrue(cfg.TrimToPlayerCap(2));
+        Assert.AreEqual(2, cfg.slots.Count);
+        Assert.IsTrue(cfg.TryValidate(out string err), err);
+    }
+
+    [Test]
+    public void TrimToPlayerCap_WithinCap_ReturnsFalse()
+    {
+        MatchConfig cfg = MatchConfig.CreateDefault(3);
+        Assert.IsFalse(cfg.TrimToPlayerCap(8));
+        Assert.AreEqual(3, cfg.slots.Count);
+    }
+
     [Test]
     public void CreateDefault_ClampsSlotCountAboveEight()
     {
