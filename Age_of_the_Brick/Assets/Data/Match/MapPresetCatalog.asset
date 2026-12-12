@@ -21,7 +21,7 @@ MonoBehaviour:
   - id: 1
     displayName: Small
     sceneName: Map_Small
-    isPlayable: 0
+    isPlayable: 1
     maxPlayers: 2
   - id: 2
     displayName: Medium
