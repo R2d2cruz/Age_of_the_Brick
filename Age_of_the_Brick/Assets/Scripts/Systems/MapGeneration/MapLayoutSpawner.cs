@@ -63,7 +63,13 @@ namespace AgeOfTheBrick.MapGeneration
             if (recipe.StartBuildingPrefab == null)
                 Debug.LogError("[MapLayoutSpawner] Recipe has no start building prefab.", recipe);
             else
-                SetOwner(InstantiatePrefab(recipe.StartBuildingPrefab, startRoot, start.position), start.playerId);
+            {
+                GameObject startBuilding = InstantiatePrefab(recipe.StartBuildingPrefab, startRoot, start.position);
+                // Generated starts must behave like Map_Small Nexos (dropoff/production/vision require a finished building).
+                foreach (Building building in startBuilding.GetComponentsInChildren<Building>(true))
+                    building.startFullyConstructed = true;
+                SetOwner(startBuilding, start.playerId);
+            }
 
             if (recipe.VillagerPrefab == null)
             {
