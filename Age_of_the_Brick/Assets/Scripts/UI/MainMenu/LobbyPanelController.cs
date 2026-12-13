@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using AgeOfTheBrick.MapGeneration;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -17,6 +19,8 @@ public class LobbyPanelController : MonoBehaviour
     [SerializeField] private LobbySlotRowView slotRowPrefab;
     [SerializeField] private TMP_Dropdown mapDropdown;
     [SerializeField] private TMP_Dropdown playerCountDropdown;
+    [Tooltip("Optional. Shown only for presets with usesGenerator. Empty = random seed.")]
+    [SerializeField] private TMP_InputField seedInput;
     [SerializeField] private TextMeshProUGUI validationLabel;
     [SerializeField] private Button startButton;
     [SerializeField] private Button backButton;
@@ -39,6 +43,7 @@ public class LobbyPanelController : MonoBehaviour
         WireUi();
         PopulateMapDropdown();
         ApplyPresetPlayerCap(rebuildRows: true);
+        RefreshSeedFieldVisibility();
         RefreshCivilizationWarning();
     }
 
@@ -105,6 +110,18 @@ public class LobbyPanelController : MonoBehaviour
         EnsurePlayerCountOptions(max);
         if (rebuildRows)
             RebuildRows();
+    }
+
+    void RefreshSeedFieldVisibility()
+    {
+        if (seedInput == null)
+            return;
+
+        bool show = catalog != null &&
+                    catalog.TryGet(_preset, out MapPresetDefinition def) &&
+                    def != null &&
+                    def.usesGenerator;
+        seedInput.gameObject.SetActive(show);
     }
 
     void EnsurePlayerCountOptions(int maxPlayersInclusive)
@@ -215,6 +232,7 @@ public class LobbyPanelController : MonoBehaviour
         if (catalog == null || index < 0 || index >= catalog.Presets.Count) return;
         _preset = catalog.Presets[index].id;
         ApplyPresetPlayerCap(rebuildRows: true);
+        RefreshSeedFieldVisibility();
         RefreshCivilizationWarning();
     }
 
@@ -260,6 +278,14 @@ public class LobbyPanelController : MonoBehaviour
         {
             ShowValidation("Map scene is missing.");
             return;
+        }
+
+        if (def.usesGenerator)
+        {
+            string seedText = seedInput != null ? seedInput.text : string.Empty;
+            cfg.mapSeed = MapSeedResolver.Resolve(seedText, () => new System.Random().Next(), out bool rolled);
+            cfg.useRandomSeed = rolled;
+            Debug.Log($"[Lobby] Map seed {cfg.mapSeed} ({(rolled ? "random" : "from input")}).");
         }
 
         GameSession.EnsureExists().SetConfig(cfg);
