@@ -40,10 +40,11 @@ namespace AgeOfTheBrick.MapGeneration
             catch (Exception ex)
             {
                 Debug.LogError($"[MapGeneratorHost] Generation failed: {ex.Message}", this);
+                ClearGenerated();
             }
         }
 
-        /// <summary>Generates a layout for <paramref name="seed"/>, spawns it, and (in Play mode) bakes the NavMesh.</summary>
+        /// <summary>Generates a layout for <paramref name="seed"/>; in Play mode bakes the NavMesh before spawning units.</summary>
         public MapLayout Generate(int seed, int playerCount)
         {
             if (recipe == null || spawner == null)
@@ -56,15 +57,14 @@ namespace AgeOfTheBrick.MapGeneration
             foreach (string warning in layout.warnings)
                 Debug.LogWarning($"[MapGeneratorHost] {warning}", this);
 
+            if (Application.isPlaying && bakeNavMesh)
+                BakeNavMesh();
+
             spawner.Spawn(layout, recipe);
             Debug.Log($"[MapGeneratorHost] Generated map with seed {seed} ({layout.resources.Count} resource nodes).", this);
 
             if (Application.isPlaying)
-            {
-                if (bakeNavMesh)
-                    BakeNavMesh();
                 FocusCameraOnPlayerOne(layout);
-            }
 
             return layout;
         }
@@ -72,7 +72,7 @@ namespace AgeOfTheBrick.MapGeneration
         /// <summary>Editor preview using <see cref="editorSeed"/>; leaves the objects editable in the scene.</summary>
         public void GeneratePreview()
         {
-            int seed = MapSeedResolver.Resolve(editorSeed, () => new System.Random().Next(), out _);
+            int seed = MapSeedResolver.Resolve(editorSeed, RollRandomSeed, out _);
             try
             {
                 Generate(seed, editorPlayerCount);
@@ -97,14 +97,16 @@ namespace AgeOfTheBrick.MapGeneration
                 MatchConfig config = GameSession.Instance.CurrentConfig;
                 if (config != null && config.mapPresetId == MapPresetId.SmallGenerated)
                 {
-                    playerCount = config.slots.Count;
+                    playerCount = Mathf.Min(config.slots.Count, MapGenerator.SupportedPlayerCount);
                     return config.mapSeed;
                 }
             }
 
             playerCount = editorPlayerCount;
-            return MapSeedResolver.Resolve(editorSeed, () => new System.Random().Next(), out _);
+            return MapSeedResolver.Resolve(editorSeed, RollRandomSeed, out _);
         }
+
+        static int RollRandomSeed() => new System.Random().Next();
 
         void BakeNavMesh()
         {

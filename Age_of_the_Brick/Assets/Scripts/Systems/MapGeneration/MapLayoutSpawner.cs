@@ -90,7 +90,8 @@ namespace AgeOfTheBrick.MapGeneration
                 return;
             }
 
-            InstantiatePrefab(entries[placement.entryIndex].prefab, generatedRoot, placement.position);
+            GameObject instance = InstantiatePrefab(entries[placement.entryIndex].prefab, generatedRoot, placement.position);
+            SetOwner(instance, 0);
         }
 
         static GameObject InstantiatePrefab(GameObject prefab, Transform parent, Vector3 position)
