@@ -18,18 +18,28 @@ MonoBehaviour:
     sceneName: Map_Standard
     isPlayable: 1
     maxPlayers: 8
+    usesGenerator: 0
   - id: 1
     displayName: Small
     sceneName: Map_Small
     isPlayable: 1
     maxPlayers: 2
+    usesGenerator: 0
   - id: 2
     displayName: Medium
     sceneName: Map_Medium
     isPlayable: 0
     maxPlayers: 8
+    usesGenerator: 0
   - id: 3
     displayName: Large
     sceneName: Map_Large
     isPlayable: 0
     maxPlayers: 8
+    usesGenerator: 0
+  - id: 4
+    displayName: Small (Random)
+    sceneName: Map_Small_Generated
+    isPlayable: 1
+    maxPlayers: 2
+    usesGenerator: 1
