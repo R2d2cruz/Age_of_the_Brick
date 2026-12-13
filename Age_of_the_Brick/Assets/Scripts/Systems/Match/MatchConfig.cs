@@ -7,6 +7,12 @@ public class MatchConfig
     public MapPresetId mapPresetId = MapPresetId.Standard;
     public List<PlayerSlotConfig> slots = new List<PlayerSlotConfig>();
 
+    /// <summary>Seed for generated presets (resolved by the lobby on Start).</summary>
+    public int mapSeed;
+
+    /// <summary>True when <see cref="mapSeed"/> was rolled automatically (seed field left empty).</summary>
+    public bool useRandomSeed;
+
     /// <summary>Default Standard-map config with three slots (P1 human, P2–P3 AI).</summary>
     public static MatchConfig CreateDefault()
     {
