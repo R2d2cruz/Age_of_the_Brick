@@ -92,17 +92,19 @@ namespace AgeOfTheBrick.MapGeneration
 
         int ResolveRuntimeSeed(out int playerCount)
         {
+            playerCount = MapGenerator.SupportedPlayerCount;
+
             if (GameSession.HasSession)
             {
                 MatchConfig config = GameSession.Instance.CurrentConfig;
                 if (config != null && config.mapPresetId == MapPresetId.SmallGenerated)
-                {
-                    playerCount = Mathf.Min(config.slots.Count, MapGenerator.SupportedPlayerCount);
                     return config.mapSeed;
-                }
+
+                Debug.LogWarning(
+                    "[MapGeneratorHost] Active session is not Small (Random); using Inspector seed instead of session config.",
+                    this);
             }
 
-            playerCount = editorPlayerCount;
             return MapSeedResolver.Resolve(editorSeed, RollRandomSeed, out _);
         }
 

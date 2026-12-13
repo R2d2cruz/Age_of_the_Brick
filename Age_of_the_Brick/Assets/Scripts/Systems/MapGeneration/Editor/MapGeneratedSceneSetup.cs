@@ -29,10 +29,6 @@ namespace AgeOfTheBrick.MapGeneration.Editor
         [MenuItem("Age of the Brick/Setup/Create Map_Small_Generated Scene")]
         public static void CreateFromMenu()
         {
-            MapRecipe recipe = EnsureRecipe();
-            if (recipe == null)
-                return;
-
             if (!File.Exists(SourceScenePath))
             {
                 EditorUtility.DisplayDialog("Map_Small_Generated", "Map_Small.unity is missing; create it first.", "OK");
@@ -49,6 +45,10 @@ namespace AgeOfTheBrick.MapGeneration.Editor
                 return;
             }
 
+            MapRecipe recipe = EnsureRecipe();
+            if (recipe == null)
+                return;
+
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
@@ -61,20 +61,24 @@ namespace AgeOfTheBrick.MapGeneration.Editor
             }
 
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            RemoveHandcraftedStarts(scene);
 
             GameObject plane = FindRoot(scene, "Plane");
             GameObject systems = FindRoot(scene, "MatchSystems");
-            if (plane == null || systems == null)
+            NavMeshSurface surface = plane != null ? plane.GetComponent<NavMeshSurface>() : null;
+            if (plane == null || systems == null || surface == null)
             {
-                EditorUtility.DisplayDialog("Map_Small_Generated", "Plane or MatchSystems not found in the copied scene.", "OK");
+                AbortFailedGeneratedSceneSetup(
+                    plane == null || systems == null
+                        ? "Plane or MatchSystems not found in the copied scene."
+                        : "Ground plane has no NavMeshSurface.");
                 return;
             }
+
+            RemoveHandcraftedStarts(scene);
 
             var hostGo = new GameObject("MapGenerator");
             var spawner = hostGo.AddComponent<MapLayoutSpawner>();
             var host = hostGo.AddComponent<MapGeneratorHost>();
-            var surface = plane.GetComponent<NavMeshSurface>();
 
             var hostSo = new SerializedObject(host);
             hostSo.FindProperty("recipe").objectReferenceValue = recipe;
@@ -85,7 +89,14 @@ namespace AgeOfTheBrick.MapGeneration.Editor
             hostSo.ApplyModifiedPropertiesWithoutUndo();
 
             ConfigureBootstrap(systems);
-            BakeOwnNavMesh(surface);
+            if (!BakeOwnNavMesh(surface))
+            {
+                AbortFailedGeneratedSceneSetup(
+                    surface.navMeshData == null
+                        ? "NavMesh bake produced no data."
+                        : "Could not save a NavMesh asset for the generated scene.");
+                return;
+            }
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -150,21 +161,39 @@ namespace AgeOfTheBrick.MapGeneration.Editor
             }
 
             var recipe = ScriptableObject.CreateInstance<MapRecipe>();
+            recipe.Settings.resources.Add(new ResourceEntry
+            {
+                resourceType = ResourceType.TreeBricks,
+                prefab = tree,
+            });
+
             var so = new SerializedObject(recipe);
             so.FindProperty("startBuildingPrefab").objectReferenceValue = nexo;
             so.FindProperty("villagerPrefab").objectReferenceValue = villager;
-
-            SerializedProperty resources = so.FindProperty("settings").FindPropertyRelative("resources");
-            resources.arraySize = 1;
-            SerializedProperty tree0 = resources.GetArrayElementAtIndex(0);
-            tree0.FindPropertyRelative("resourceType").enumValueIndex = (int)ResourceType.TreeBricks;
-            tree0.FindPropertyRelative("prefab").objectReferenceValue = tree;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             Directory.CreateDirectory("Assets/Data/Match");
             AssetDatabase.CreateAsset(recipe, RecipePath);
             AssetDatabase.SaveAssets();
             return recipe;
+        }
+
+        /// <summary>
+        /// Discards a failed Map_Small_Generated copy so it cannot keep Map_Small's NavMesh reference.
+        /// </summary>
+        static void AbortFailedGeneratedSceneSetup(string message)
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            if (AssetDatabase.LoadAssetAtPath<Object>(NavMeshAssetPath) != null)
+                AssetDatabase.DeleteAsset(NavMeshAssetPath);
+            if (AssetDatabase.IsValidFolder(SceneFolder))
+                AssetDatabase.DeleteAsset(SceneFolder);
+            if (AssetDatabase.LoadAssetAtPath<Object>(ScenePath) != null)
+                AssetDatabase.DeleteAsset(ScenePath);
+
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog("Map_Small_Generated", message, "OK");
         }
 
         static void RemoveHandcraftedStarts(Scene scene)
@@ -207,12 +236,13 @@ namespace AgeOfTheBrick.MapGeneration.Editor
         }
 
         /// <summary>Gives the copied scene its own NavMeshData so rebaking never touches Map_Small's asset.</summary>
-        static void BakeOwnNavMesh(NavMeshSurface surface)
+        /// <returns><c>false</c> when bake or asset creation fails.</returns>
+        static bool BakeOwnNavMesh(NavMeshSurface surface)
         {
             if (surface == null)
             {
                 Debug.LogError("MapGeneratedSceneSetup: ground plane has no NavMeshSurface.");
-                return;
+                return false;
             }
 
             surface.collectObjects = CollectObjects.Children;
@@ -223,16 +253,17 @@ namespace AgeOfTheBrick.MapGeneration.Editor
             if (surface.navMeshData == null)
             {
                 Debug.LogError("MapGeneratedSceneSetup: NavMesh bake produced no data.");
-                return;
+                return false;
             }
 
             if (!AssetDatabase.IsValidFolder(SceneFolder))
                 AssetDatabase.CreateFolder("Assets/Scenes", "Map_Small_Generated");
-            if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(NavMeshAssetPath) != null)
+            if (AssetDatabase.LoadAssetAtPath<Object>(NavMeshAssetPath) != null)
                 AssetDatabase.DeleteAsset(NavMeshAssetPath);
 
             AssetDatabase.CreateAsset(surface.navMeshData, NavMeshAssetPath);
             EditorUtility.SetDirty(surface);
+            return true;
         }
 
         static void AddSceneToBuildSettings(string path)
