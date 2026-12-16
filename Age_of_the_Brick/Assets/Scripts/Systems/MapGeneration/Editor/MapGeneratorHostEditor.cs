@@ -19,13 +19,20 @@ namespace AgeOfTheBrick.MapGeneration.Editor
             {
                 if (GUILayout.Button("Generate preview"))
                 {
+                    // Collapse the clear + spawn steps into one undo entry.
+                    Undo.IncrementCurrentGroup();
+                    int group = Undo.GetCurrentGroup();
                     host.GeneratePreview();
+                    Undo.SetCurrentGroupName("Generate map preview");
+                    Undo.CollapseUndoOperations(group);
                     EditorSceneManager.MarkSceneDirty(host.gameObject.scene);
                 }
 
                 if (GUILayout.Button("Clear generated"))
                 {
+                    Undo.IncrementCurrentGroup();
                     host.ClearGenerated();
+                    Undo.SetCurrentGroupName("Clear generated map");
                     EditorSceneManager.MarkSceneDirty(host.gameObject.scene);
                 }
             }

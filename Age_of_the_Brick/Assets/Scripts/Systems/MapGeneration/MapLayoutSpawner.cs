@@ -31,6 +31,12 @@ namespace AgeOfTheBrick.MapGeneration
             for (int i = 0; i < layout.resources.Count; i++)
                 SpawnResource(root, layout.resources[i], recipe);
 
+#if UNITY_EDITOR
+            // Lets the Editor preview be undone; the root carries all its children.
+            if (!Application.isPlaying)
+                UnityEditor.Undo.RegisterCreatedObjectUndo(root.gameObject, "Generate map preview");
+#endif
+
             return root;
         }
 
@@ -50,7 +56,11 @@ namespace AgeOfTheBrick.MapGeneration
             }
             else
             {
+#if UNITY_EDITOR
+                UnityEditor.Undo.DestroyObjectImmediate(existing.gameObject);
+#else
                 DestroyImmediate(existing.gameObject);
+#endif
             }
         }
 
