@@ -27,6 +27,22 @@ namespace AgeOfTheBrick.MapGeneration
             return StableHash(text);
         }
 
+        /// <summary>
+        /// Reads the lobby-resolved seed from <paramref name="config"/>.
+        /// Returns <c>false</c> (seed 0) when there is no config or its preset is not <see cref="MapPresetId.SmallGenerated"/>.
+        /// </summary>
+        public static bool TryGetSessionSeed(MatchConfig config, out int seed)
+        {
+            if (config != null && config.mapPresetId == MapPresetId.SmallGenerated)
+            {
+                seed = config.mapSeed;
+                return true;
+            }
+
+            seed = 0;
+            return false;
+        }
+
         static int StableHash(string text)
         {
             unchecked

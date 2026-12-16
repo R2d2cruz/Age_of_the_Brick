@@ -47,6 +47,31 @@ namespace AgeOfTheBrick.MapGeneration
                 $"MapGenerator could not place valid starts for seed {seed} after {settings.maxStartRetries} retries.");
         }
 
+        /// <summary>
+        /// Compares the settings' map (a square centered at the origin) with a scene rectangle.
+        /// Returns a human-readable message when they differ, otherwise <c>null</c>.
+        /// </summary>
+        public static string DescribeBoundsMismatch(
+            MapGenerationSettings settings,
+            Vector3 boundsCenter,
+            float boundsSizeX,
+            float boundsSizeZ,
+            float tolerance = 0.01f)
+        {
+            if (settings == null)
+                throw new ArgumentNullException(nameof(settings));
+
+            bool sizeMatches = Mathf.Abs(boundsSizeX - settings.mapSize) <= tolerance &&
+                               Mathf.Abs(boundsSizeZ - settings.mapSize) <= tolerance;
+            bool centered = Mathf.Abs(boundsCenter.x) <= tolerance && Mathf.Abs(boundsCenter.z) <= tolerance;
+            if (sizeMatches && centered)
+                return null;
+
+            return $"Recipe mapSize is {settings.mapSize} centered at the origin, but the scene MapBounds is " +
+                   $"{boundsSizeX}x{boundsSizeZ} centered at ({boundsCenter.x}, {boundsCenter.z}). " +
+                   "Generated nodes may fall outside the playable area.";
+        }
+
         static float Next(System.Random rng) => (float)rng.NextDouble();
 
         static bool InBounds(Vector3 p, float limit) =>
@@ -60,14 +85,33 @@ namespace AgeOfTheBrick.MapGeneration
             return radius > 0f && InBounds(start, limit);
         }
 
-        static bool IsFree(Vector3 p, List<Vector3> placed, float spacing)
+        /// <summary>A node already in the layout plus the spacing its own entry requires around it.</summary>
+        readonly struct PlacedNode
         {
-            float sqr = spacing * spacing;
+            public readonly Vector3 position;
+            public readonly float spacing;
+
+            public PlacedNode(Vector3 position, float spacing)
+            {
+                this.position = position;
+                this.spacing = spacing;
+            }
+        }
+
+        /// <summary>
+        /// True when <paramref name="p"/> keeps at least the larger of both spacings from every placed node,
+        /// so mixed resource types respect each other regardless of placement order.
+        /// </summary>
+        static bool IsFree(Vector3 p, List<PlacedNode> placed, float spacing)
+        {
             for (int i = 0; i < placed.Count; i++)
             {
-                if ((placed[i] - p).sqrMagnitude < sqr)
+                float required = Mathf.Max(spacing, placed[i].spacing);
+                if ((placed[i].position - p).sqrMagnitude < required * required)
                     return false;
             }
+
+            float sqr = spacing * spacing;
 
             // The mirrored node (-p) is added together with p, so they must not collide either.
             return (p + p).sqrMagnitude >= sqr;
@@ -75,15 +119,15 @@ namespace AgeOfTheBrick.MapGeneration
 
         static void AddPair(
             MapLayout layout,
-            List<Vector3> placed,
+            List<PlacedNode> placed,
             int entryIndex,
             ResourceEntry entry,
             Vector3 position,
             int startPlayerForPosition,
             int startPlayerForMirror)
         {
-            placed.Add(position);
-            placed.Add(-position);
+            placed.Add(new PlacedNode(position, entry.minNodeSpacing));
+            placed.Add(new PlacedNode(-position, entry.minNodeSpacing));
             layout.resources.Add(new ResourcePlacement(entryIndex, entry.resourceType, position, startPlayerForPosition));
             layout.resources.Add(new ResourcePlacement(entryIndex, entry.resourceType, -position, startPlayerForMirror));
         }
@@ -95,7 +139,7 @@ namespace AgeOfTheBrick.MapGeneration
             Vector3 start1,
             MapLayout layout)
         {
-            var placed = new List<Vector3>();
+            var placed = new List<PlacedNode>();
             var centers = new List<Vector3>();
             Vector3 start2 = -start1;
 
@@ -121,7 +165,7 @@ namespace AgeOfTheBrick.MapGeneration
             float limit,
             Vector3 start1,
             MapLayout layout,
-            List<Vector3> placed,
+            List<PlacedNode> placed,
             int entryIndex,
             ResourceEntry entry)
         {
@@ -152,7 +196,7 @@ namespace AgeOfTheBrick.MapGeneration
             Vector3 start1,
             Vector3 start2,
             MapLayout layout,
-            List<Vector3> placed,
+            List<PlacedNode> placed,
             List<Vector3> centers,
             int entryIndex,
             ResourceEntry entry)

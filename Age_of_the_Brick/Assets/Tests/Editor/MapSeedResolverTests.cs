@@ -38,4 +38,32 @@ public class MapSeedResolverTests
         Assert.AreEqual(a1, a2);
         Assert.AreNotEqual(a1, b);
     }
+
+    [Test]
+    public void Resolve_Text_MatchesKnownFnv1aValues()
+    {
+        // Reference FNV-1a 32-bit vectors: "a" = 0xE40C292C, "foobar" = 0xBF9CF968.
+        Assert.AreEqual(unchecked((int)0xE40C292C), MapSeedResolver.Resolve("a", () => 1, out _));
+        Assert.AreEqual(unchecked((int)0xBF9CF968), MapSeedResolver.Resolve("foobar", () => 1, out _));
+    }
+
+    [Test]
+    public void Resolve_EmptyWithNullSource_FallsBackWithoutThrowing()
+    {
+        bool usedRandom = false;
+        Assert.DoesNotThrow(() => MapSeedResolver.Resolve("", null, out usedRandom));
+        Assert.IsTrue(usedRandom);
+    }
+
+    [Test]
+    public void Resolve_IntegerOverflowText_IsHashedInsteadOfParsed()
+    {
+        const string tooBig = "99999999999";
+        int first = MapSeedResolver.Resolve(tooBig, () => 1, out bool usedRandom);
+        int second = MapSeedResolver.Resolve(tooBig, () => 2, out _);
+
+        Assert.IsFalse(usedRandom);
+        Assert.AreEqual(first, second);
+        Assert.AreNotEqual(int.MaxValue, first);
+    }
 }
