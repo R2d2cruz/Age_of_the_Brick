@@ -53,6 +53,7 @@ namespace AgeOfTheBrick.MapGeneration
                 return null;
             }
 
+            WarnIfBoundsMismatch();
             MapLayout layout = MapGenerator.Generate(seed, recipe.Settings, playerCount);
             foreach (string warning in layout.warnings)
                 Debug.LogWarning($"[MapGeneratorHost] {warning}", this);
@@ -96,9 +97,8 @@ namespace AgeOfTheBrick.MapGeneration
 
             if (GameSession.HasSession)
             {
-                MatchConfig config = GameSession.Instance.CurrentConfig;
-                if (config != null && config.mapPresetId == MapPresetId.SmallGenerated)
-                    return config.mapSeed;
+                if (MapSeedResolver.TryGetSessionSeed(GameSession.Instance.CurrentConfig, out int sessionSeed))
+                    return sessionSeed;
 
                 Debug.LogWarning(
                     "[MapGeneratorHost] Active session is not Small (Random); using Inspector seed instead of session config.",
@@ -109,6 +109,19 @@ namespace AgeOfTheBrick.MapGeneration
         }
 
         static int RollRandomSeed() => new System.Random().Next();
+
+        /// <summary>Warns when the recipe's map size/center differs from the scene <see cref="MapBounds"/>.</summary>
+        void WarnIfBoundsMismatch()
+        {
+            MapBounds bounds = FindFirstObjectByType<MapBounds>();
+            if (bounds == null || !bounds.IsValid)
+                return;
+
+            string message = MapGenerator.DescribeBoundsMismatch(
+                recipe.Settings, bounds.Center, bounds.SizeX, bounds.SizeZ);
+            if (message != null)
+                Debug.LogWarning($"[MapGeneratorHost] {message}", this);
+        }
 
         void BakeNavMesh()
         {

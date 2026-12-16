@@ -238,6 +238,101 @@ public class MapGeneratorTests
         settings.resources[0].clusterRadius = 1f;
         settings.resources[0].nodesPerCluster = 50;
         MapLayout layout = MapGenerator.Generate(1, settings, 2);
+
+        ResourceEntry e = settings.resources[0];
+        int requested = e.startKitCount * 2 + e.clusterPairs * e.nodesPerCluster * 2;
         Assert.Greater(layout.warnings.Count, 0);
+        Assert.Less(layout.resources.Count, requested, "unplaceable nodes must be skipped, not forced");
+        foreach (string warning in layout.warnings)
+            StringAssert.Contains("could not be placed", warning);
+    }
+
+    [Test]
+    public void Generate_MixedEntries_RespectTheLargerSpacingInEitherPlacementOrder()
+    {
+        MapGenerationSettings settings = CreateSettings();
+        // Wide-spacing entry first, tight-spacing entry second: the second must still honor the first's spacing.
+        settings.resources.Clear();
+        settings.resources.Add(new ResourceEntry
+        {
+            resourceType = ResourceType.RoyalCoins,
+            startKitCount = 2,
+            clusterPairs = 2,
+            nodesPerCluster = 4,
+            clusterRadius = 20f,
+            minNodeSpacing = 10f
+        });
+        settings.resources.Add(new ResourceEntry
+        {
+            resourceType = ResourceType.TreeBricks,
+            startKitCount = 4,
+            clusterPairs = 3,
+            nodesPerCluster = 8,
+            clusterRadius = 20f,
+            minNodeSpacing = 3f
+        });
+
+        foreach (int seed in Seeds())
+        {
+            MapLayout layout = MapGenerator.Generate(seed, settings, 2);
+            for (int i = 0; i < layout.resources.Count; i++)
+            {
+                for (int j = i + 1; j < layout.resources.Count; j++)
+                {
+                    float required = Mathf.Max(
+                        settings.resources[layout.resources[i].entryIndex].minNodeSpacing,
+                        settings.resources[layout.resources[j].entryIndex].minNodeSpacing);
+                    float d = Vector3.Distance(layout.resources[i].position, layout.resources[j].position);
+                    Assert.GreaterOrEqual(d, required - Eps, $"seed {seed}: nodes {i} and {j}");
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void DescribeBoundsMismatch_MatchingBounds_ReturnsNull()
+    {
+        MapGenerationSettings settings = CreateSettings();
+        Assert.IsNull(MapGenerator.DescribeBoundsMismatch(
+            settings, Vector3.zero, settings.mapSize, settings.mapSize));
+    }
+
+    [Test]
+    public void DescribeBoundsMismatch_DifferentSizeOrOffCenter_ReturnsMessage()
+    {
+        MapGenerationSettings settings = CreateSettings();
+        Assert.IsNotNull(MapGenerator.DescribeBoundsMismatch(
+            settings, Vector3.zero, settings.mapSize * 2f, settings.mapSize));
+        Assert.IsNotNull(MapGenerator.DescribeBoundsMismatch(
+            settings, new Vector3(50f, 0f, 0f), settings.mapSize, settings.mapSize));
+    }
+
+    [Test]
+    public void DescribeBoundsMismatch_NullSettings_Throws()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            MapGenerator.DescribeBoundsMismatch(null, Vector3.zero, 480f, 480f));
+    }
+
+    [Test]
+    public void TryGetSessionSeed_SmallGeneratedConfig_ReturnsItsSeed()
+    {
+        MatchConfig config = MatchConfig.CreateDefault(2, MapPresetId.SmallGenerated);
+        config.mapSeed = 4242;
+
+        Assert.IsTrue(MapSeedResolver.TryGetSessionSeed(config, out int seed));
+        Assert.AreEqual(4242, seed);
+    }
+
+    [Test]
+    public void TryGetSessionSeed_OtherPresetOrNullConfig_ReturnsFalse()
+    {
+        MatchConfig standard = MatchConfig.CreateDefault(2, MapPresetId.Standard);
+        standard.mapSeed = 99;
+
+        Assert.IsFalse(MapSeedResolver.TryGetSessionSeed(standard, out int a));
+        Assert.AreEqual(0, a);
+        Assert.IsFalse(MapSeedResolver.TryGetSessionSeed(null, out int b));
+        Assert.AreEqual(0, b);
     }
 }
